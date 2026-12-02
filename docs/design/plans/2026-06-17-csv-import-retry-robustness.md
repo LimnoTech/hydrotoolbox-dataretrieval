@@ -23,7 +23,7 @@
   - Write time-series CSVs through a temporary sibling file and atomically replace the final file.
 - `tests/test_cli_signature.py`
   - Tighten existing CSV assertions for discharge/daily and periodic metadata quoting.
-- `docs/superpowers/specs/2026-06-17-csv-import-retry-robustness-design.md`
+- `docs/design/specs/2026-06-17-csv-import-retry-robustness-design.md`
   - Keep rationale for why `CategoricalDtype` is not the fix.
 
 **Reference:**

@@ -19,8 +19,8 @@
 - Modify: `src/waterdata_toolbox_demo/waterdata-package-cli-gui.md`
 - Modify: `tests/test_waterdata_toolbox_demo_package.py`
 - Create: `docs/create-new-project-shapefile-fields.md`
-- Create: `docs/superpowers/specs/2026-04-27-cli-only-shapefile-workflows-design.md`
-- Create: `docs/superpowers/plans/2026-04-27-cli-only-shapefile-workflows.md`
+- Create: `docs/design/specs/2026-04-27-cli-only-shapefile-workflows-design.md`
+- Create: `docs/design/plans/2026-04-27-cli-only-shapefile-workflows.md`
 
 ## Scope Notes
 

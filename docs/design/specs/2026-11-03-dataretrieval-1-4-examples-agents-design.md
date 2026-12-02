@@ -344,6 +344,61 @@ Read the CI log for the collected test count; green with zero collected tests is
 
 ## Part D — `AGENTS.md` and `CLAUDE.md`
 
+### Amendment, 2026-12-02 (gate 2): no `CLAUDE.md`, markdown at 80 columns
+
+Decided by Anthony Aufdenkampe on 2026-12-02. It supersedes the body of this Part where they
+disagree.
+
+1. **No `CLAUDE.md` (ruling C37).** Claude Code 2.1.277 and later reads `AGENTS.md` when no
+   `CLAUDE.md` exists, and a `CLAUDE.md` in the repo stops it reading `AGENTS.md`. The stub is
+   no longer load-bearing, so it is removed, as limno-agent-kit's repo `AGENTS.md` template
+   directs. The sentence below calling the stub load-bearing is history.
+2. **`AGENTS.md` stays self-contained (ruling C38).** limno-agent-kit now offers a shared core
+   guide that a repo's `AGENTS.md` links to instead of restating. The kit is private and this
+   repo is public, so those links would fail for outside readers. The rule below, written out
+   and not linked, stands. Revisit if the kit becomes public.
+3. **Markdown wraps at 80 columns, checked by rumdl (ruling C39).** The family's line-length
+   rule is 80 columns, with tables, code blocks and headings exempt (the kit's markdown lint
+   setting). rumdl, pinned exactly in the `dev` feature and configured in `[tool.rumdl]` in
+   `pyproject.toml`, checks it in the `lint` task, and so in CI; `rumdl fmt`, run by the
+   `format` task, rewraps. This repo adopts it ahead of the family tooling round
+   (water-data-engine's `2026-11-13-family-tooling-round-design.md`, Theme 2), whose proposed
+   config it follows, with rumdl's extra rules on. Every "hard-wrap at 100" in this spec and the
+   plan reads as 80 from group 2 on.
+4. **Dated records keep their wrap (ruling C40).** `docs/design/**`, the old issue draft
+   `docs/three-call-add-data-and-rawer-shapefile-issue.md` and `License.md` are excluded from
+   rumdl. Specs and plans are rewrapped only when a later round chooses to.
+5. **`docs/superpowers/` is renamed `docs/design/` (ruling C41).** The family keeps design
+   records there (water-data-engine, nhm-assist). References to the old path in dated records
+   are rewritten; nothing else in them changes. Read `docs/superpowers/` in this spec as
+   `docs/design/`.
+6. **`AGENTS.md` is restructured so the rules come first (ruling C42).** It replaces the
+   eight-section order below: Must not break, Commands, Layout, Rules for every task,
+   Notebooks, Sandbox convention, Gotchas. The round process (how a round runs, finishing a
+   round) moves to `docs/design/agent-workflow.md`, which `AGENTS.md` says to read before
+   multi-step work. Evidence for standing decisions moves to one file each under
+   `docs/design/decisions/` (pyarrow, PROJ's network, the bundle limit), linked from the rule.
+   Text moves verbatim; the rules stay in `AGENTS.md`.
+7. **`AGENTS.md` is rewritten for an agent new to the repo (ruling C43).** It is what such an
+   agent needs on every task, in about 120 lines: Must not break, Read before you touch,
+   Commands, Rules for every task, Layout, Notebooks and the sandbox. Gotchas move, verbatim,
+   to `docs/design/gotchas.md`, by area, and a table in `AGENTS.md` says which section to read
+   before touching which files. "Rules the work itself taught" moves to
+   `docs/design/agent-workflow.md`, and `AGENTS.md` keeps a one-line form of the ones that
+   apply to every task. Decision records are named `YYYY-MM-DD-<topic>.md`; a decision that
+   replaces one is a new file. The `dataretrieval 1.4` gotchas that group 3 writes (Task 3.7)
+   go in `docs/design/gotchas.md`, not `AGENTS.md`.
+8. **Nothing an agent can read from the repo is restated (ruling C44).** `AGENTS.md` has no
+   Commands or Layout section: it keeps what must pass before a hand-back and where new specs
+   go. Task descriptions live in the task definitions in `pyproject.toml`, which
+   `pixi task list` prints; the README's task table and CI paragraph give way to four commands,
+   that pointer, and a link to `ci.yaml`'s header comment.
+9. **The README is revised in group 4 (ruling C45).** It mixes three readers, sends its
+   Commands table's output into the reference `dist/outputs/`, and carries text that was
+   transitional. Group 3 changes what it describes, and Task 3.6 regenerates each
+   `dist/outputs/` folder from that table as it stands, so the revision waits for a new Task
+   4.5, after the notebooks exist.
+
 `CLAUDE.md` is one line, `@AGENTS.md` (Claude Code discovers `CLAUDE.md`, not `AGENTS.md`;
 the stub is load-bearing). `AGENTS.md` follows the shape of the sibling repos' files: a
 pointer to README for *what the project is*, then how to work here. Aim near ras2xugrid's
@@ -368,7 +423,7 @@ Sections:
    - The pyarrow ruling from Part A.4, with its measurement.
 2. **How a round runs.** Condensed from `agent-workflow.md`, in this repo's terms:
    brainstorm → spec → plan → execute → review → hand back; specs and plans under
-   `docs/superpowers/specs|plans/`; task-groups and the gate; an integration branch for a
+   `docs/design/specs|plans/`; task-groups and the gate; an integration branch for a
    multi-group round, one merge to `main` per round; closing worktrees before hand-back
    (ignored files die with them); one subagent per unit of judgment, named model tier,
    review on spec + quality from a diff file; the fix loop and scoped re-review; the ledger
@@ -453,7 +508,7 @@ helpers, GUI, checkpoints, old notebooks.
 
 ## Housekeeping
 
-- Delete `docs/superpowers/specs/tests/` (three files). They import
+- Delete `docs/design/specs/tests/` (three files). They import
   `waterdata_toolbox_demo`, the package's name before the rename, so they cannot run.
   `testpaths` would exclude them anyway.
 - README: replace `pip install -e ".[build]"` with the pixi tasks; add a short

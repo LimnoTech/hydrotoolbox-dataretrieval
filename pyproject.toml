@@ -145,6 +145,8 @@ pytest = "*"
 pyyaml = "*"  # tests/test_package_section.py reads pixi.lock and ci.yaml
 ruff = "*"
 pyrefly = "*"
+# Exact pin: rumdl is 0.x, and a new release can add rules that change what passes.
+rumdl = "==0.3.10"
 
 [tool.pixi.feature.jupyter.dependencies]
 jupyterlab = "*"
@@ -162,7 +164,7 @@ pyinstaller = "*"
 # manifest changes, not when HEAD moves. Reinstalling just the project package makes
 # hatch-vcs re-read git, so the exe never embeds a stale version.
 refresh-version = "pixi reinstall --locked -e build hydrotoolbox-dataretrieval"
-build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version"] }
+build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version"], description = "Build the PyInstaller bundle for the OS it runs on (a Windows exe on Windows), after reinstalling the package so it reports the current git version" }
 
 [tool.pixi.environments]
 default = { features = ["core", "dev", "jupyter"], solve-group = "default" }
@@ -175,14 +177,15 @@ build = { features = ["core", "build"], solve-group = "default" }
 [tool.pixi.activation.env]
 PROJ_NETWORK = "OFF"
 
+# The descriptions are what `pixi task list` prints; the README points there.
 [tool.pixi.tasks]
-test = "pytest"
-test-live = "pytest -m live"
-# No paths: the ruff config's extend-exclude decides scope.
-lint = "ruff check"
-format = "ruff format"
-typecheck = "pyrefly check"
-cli = "python -m hydrotoolbox_dataretrieval"
+test = { cmd = "pytest", description = "Run the offline test suite (tests marked live are deselected)" }
+test-live = { cmd = "pytest -m live", description = "Run only the live tests, which call the USGS Water Data endpoints" }
+# No paths: ruff's extend-exclude and rumdl's exclude decide scope.
+lint = { cmd = "ruff check && rumdl check .", description = "Check Python with ruff and markdown with rumdl" }
+format = { cmd = "ruff format && rumdl fmt .", description = "Format Python with ruff and rewrap markdown to 80 columns with rumdl" }
+typecheck = { cmd = "pyrefly check", description = "Type-check with pyrefly" }
+cli = { cmd = "python -m hydrotoolbox_dataretrieval", description = "Run the CLI from source; pass its arguments after --" }
 
 # ---------------------------------------------------------------------------
 # Tooling
@@ -203,7 +206,7 @@ line-length = 88
 extend-exclude = ["examples"]
 
 [tool.ruff.format]
-exclude = ["docs/superpowers/**"]
+exclude = ["docs/design/**"]
 
 [tool.ruff.lint]
 preview = true
@@ -216,6 +219,25 @@ select = [
   "TC001", "D100", "D101", "D102", "D103", "D104",
 ]
 ignore = ["SIM105", "SIM117"]
+
+[tool.rumdl]
+# Markdown lint, the LimnoTech family's settings: 80 columns, with tables, code
+# blocks and headings exempt. Dated records (specs, plans, the old issue draft)
+# and the license are excluded and keep their wrap; a later round may rewrap them.
+line-length = 80
+exclude = [
+    "docs/design/specs/**",
+    "docs/design/plans/**",
+    "docs/three-call-add-data-and-rawer-shapefile-issue.md",
+    "License.md",
+]
+
+[tool.rumdl.MD013]
+tables = false
+code-blocks = false
+headings = false
+# `rumdl fmt` rewraps paragraphs and list items to the limit; words never change.
+reflow = true
 
 [tool.pyrefly]
 project-includes = ["src/hydrotoolbox_dataretrieval"]

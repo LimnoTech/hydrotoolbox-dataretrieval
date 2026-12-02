@@ -25,7 +25,7 @@
   - keep pure-Python shapefile writer coverage intact
 - Modify: `docs/create-new-project-shapefile-fields.md`
   - explain the NWIS crosswalk, retained coordinate fields, and omitted unavailable legacy fields
-- Reference: `docs/superpowers/specs/2026-04-28-nwis-crosswalk-shapefile-field-names-design.md`
+- Reference: `docs/design/specs/2026-04-28-nwis-crosswalk-shapefile-field-names-design.md`
   - source of truth for the field list and behavior
 
 ## Implementation Notes

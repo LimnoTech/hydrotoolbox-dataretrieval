@@ -16,7 +16,7 @@ entry point. Everything else in `src/` changes only where the probe shows v1 dat
 **Tech Stack:** Python 3.12 (pixi), dataretrieval 1.4, pandas, geopandas, pyproj, pyshp,
 PyInstaller, pytest, ruff, pyrefly, jupytext, GitHub Actions with `prefix-dev/setup-pixi`.
 
-**Spec:** `docs/superpowers/specs/2026-11-03-dataretrieval-1-4-examples-agents-design.md`
+**Spec:** `docs/design/specs/2026-11-03-dataretrieval-1-4-examples-agents-design.md`
 (approved 2026-11-05 at `8885be2`). Executors read the spec and this plan. Where they disagree,
 the spec wins, except at the rulings listed under "Rulings this plan makes", which the plan's
 reviewer approves together with the plan.
@@ -197,20 +197,20 @@ Branch: `dr14/g1-packaging-ci` from local `round/dataretrieval-1-4`. dataretriev
 **Files:**
 
 - Create: `.agent-workspace/progress.md` (ignored)
-- Delete: `docs/superpowers/specs/tests/test_cli_repo_boundary.py`, `test_packaging_config.py`, `test_usgs_waterdata_demo.py`
+- Delete: `docs/design/specs/tests/test_cli_repo_boundary.py`, `test_packaging_config.py`, `test_usgs_waterdata_demo.py`
 
 - [ ] **Step 1:** `git switch docs/dataretrieval-1-4-spec`, then
   `git switch -c round/dataretrieval-1-4`, then `git switch -c dr14/g1-packaging-ci`. Run
   `git branch -vv`: neither new branch shows `[origin/...]`.
 - [ ] **Step 2:** `echo '/.agent-workspace/' >> .git/info/exclude`. Create the ledger with the
-  first line `Ledger for docs/superpowers/plans/2026-11-05-dataretrieval-1-4-round.md`, then the
+  first line `Ledger for docs/design/plans/2026-11-05-dataretrieval-1-4-round.md`, then the
   preflight scan required by the workflow. Grep that every symbol this plan names exists or is
   created by a named task: `_INFER_FORMAT_WARNING_PATTERN`,
   `_call_waterdata_with_filtered_datetime_warning`,
   `_call_station_discovery_with_filtered_datetime_warning`, `_infer_shapefile_field_spec`,
   `_STATION_SHAPEFILE_CROSSWALK`, `handle_xml_request`, `_error_xml`, `build_parser`, `main`.
   Record R1–R10.
-- [ ] **Step 3:** `git rm -r docs/superpowers/specs/tests/`. Commit:
+- [ ] **Step 3:** `git rm -r docs/design/specs/tests/`. Commit:
   `Remove spec tests that import the pre-rename package`.
 
 ### Task 1.2: pyproject.toml, lock, .gitignore, `__version__` and `--version`
@@ -575,13 +575,13 @@ alias: the June rename also made a clean break.
 
 - [ ] **Step 1:** Amend this plan and the spec (this section).
 - [ ] **Step 2:** `git mv` the package and spec file; replace the old name outside
-  `docs/superpowers/`; `pixi lock` changes only the source package's name/path (ruling C29:
+  `docs/design/`; `pixi lock` changes only the source package's name/path (ruling C29:
   plus a uv build-host patch bump and a purls mapping refresh); run
   `pixi reinstall` for `default`, `ci` and `build` with the new name.
 - [ ] **Step 3:** README and CHANGELOG: the exe, bundle folder and zip rename under
   "Breaking (Toolbox contract)"; the renamed distribution, import name, console script and repo;
   the `pixi reinstall` line for existing checkouts.
-- [ ] **Step 4:** Verify: old-name grep empty outside `docs/superpowers` and the CHANGELOG, locked
+- [ ] **Step 4:** Verify: old-name grep empty outside `docs/design` and the CHANGELOG, locked
   installs, tests, lint, typecheck, and a `build-exe` smoke check (`--help`, `--version`).
 
 ---
@@ -628,6 +628,66 @@ Branch: `dr14/g2-agents` from local `round/dataretrieval-1-4`, after group 1 is 
   "named as origin" lines, with no URL.
 - [ ] **Step 4: Commit.** Message: `Add AGENTS.md and the CLAUDE.md stub`. Then run the gate
   procedure. The review checks every claim against the repo, not against this brief.
+
+### Amendment, 2026-12-02: no `CLAUDE.md`, markdown at 80 columns with rumdl
+
+Spec Part D's 2026-12-02 amendment (rulings C37–C40), decided by Anthony Aufdenkampe after Task
+2.1 was committed (`b766a7c`) and before its gate. `CLAUDE.md` is removed; `AGENTS.md` stays
+self-contained; markdown wraps at 80 columns, checked by rumdl; dated records are excluded. Task
+2.2 carries it out, and the gate procedure then covers Tasks 2.1 and 2.2 together. Group 4's
+Task 4.4 also removes the README's `MD057` disable on its `examples/` link.
+
+### Task 2.2: Remove `CLAUDE.md`; rumdl and the 80-column rewrap
+
+**Files:**
+
+- Delete: `CLAUDE.md`
+- Modify: `pyproject.toml`, `pixi.lock`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, this plan
+  and the spec (amendments)
+
+- [ ] **Step 1: Amend the plan and spec; remove `CLAUDE.md`.** Commit: `Drop the CLAUDE.md stub`.
+- [ ] **Step 2: Add rumdl.** `rumdl` at an exact version in the `dev` feature; `[tool.rumdl]`
+  with `line-length = 80`, MD013 exempting tables, code blocks and headings, `reflow = true`,
+  and the dated-record excludes. `lint` runs `ruff check && rumdl check .`; `format` runs
+  `ruff format && rumdl fmt .`. Re-lock: only rumdl is added (plus a purls mapping refresh, as
+  C29). Update the task descriptions in `AGENTS.md` and `README.md`, add the CHANGELOG bullet,
+  and mark the README's `examples/` link with an `MD057` disable until Task 4.4. Commit:
+  `Lint markdown with rumdl at 80 columns`. `rumdl check` still fails at this commit; the next
+  one fixes it.
+- [ ] **Step 3: Rewrap alone.** `pixi run rumdl fmt .`, in a commit with nothing else. Verify
+  that words did not change: the whitespace-collapsed token stream of each file before and after
+  differs only by code-fence languages `rumdl fmt` adds, and no line newly starts a list,
+  heading, quote or table. Commit: `Rewrap markdown to 80 columns`.
+- [ ] **Step 4: Verify.** `pixi run lint`, `pixi run -e ci lint`, the format check, tests in
+  `default` and `ci`, `pixi run typecheck`, `pixi install --locked --all`. Then the gate
+  procedure for group 2.
+
+### Task 2.3: Rename `docs/superpowers/`; restructure `AGENTS.md`
+
+Spec Part D's 2026-12-02 amendment, items 5 and 6 (rulings C41, C42), decided by Anthony
+Aufdenkampe after the group 2 gate review, which this task's commits follow.
+
+- [ ] **Step 1: Rename alone.** `git mv docs/superpowers docs/design`; rewrite every path
+  reference. Commit: `Rename docs/superpowers to docs/design`.
+- [ ] **Step 2: Gate review fixes**, in their own commit.
+- [ ] **Step 3: Restructure.** Move the round process to `docs/design/agent-workflow.md` and
+  the pyarrow, PROJ and bundle evidence to `docs/design/decisions/`, verbatim; `AGENTS.md`
+  keeps each rule, its enforcing test and a link. Add a Layout table that says where new specs
+  and plans go. Narrow the rumdl exclude to `docs/design/specs/` and `docs/design/plans/`, so
+  the new documents are checked. Verify every sentence of the old `AGENTS.md` survives in the
+  new files, except the deliberately shortened ones. Commit:
+  `Restructure AGENTS.md around the rules`.
+- [ ] **Step 4: Rewrite for a fresh agent** (spec amendment item 7, ruling C43). `AGENTS.md`
+  in about 120 lines; gotchas to `docs/design/gotchas.md`; the taught rules to
+  `docs/design/agent-workflow.md`; the dependency-list mechanism to a decision record; decision
+  records dated in their file names. This step rewords, so it gets a review that checks every
+  remaining claim against the repo and that no rule was lost. Commit:
+  `Rewrite AGENTS.md for an agent new to the repo`. From here on, Task 3.7's 1.4 gotchas go in
+  `docs/design/gotchas.md`.
+- [ ] **Step 5: Stop restating the repo** (spec amendment item 8, ruling C44). Task
+  descriptions into the pixi task definitions; `AGENTS.md`'s Commands and Layout become "Before
+  handing back"; the README's task table and CI paragraph become four commands and two
+  pointers. Commit: `Describe pixi tasks once, in pyproject.toml`.
 
 ---
 
@@ -1027,6 +1087,28 @@ and figure shows.
 - [ ] **Step 2: Check the README.** Its links resolve (`test -e` each one), and the README's
   `examples/` link from Task 1.5 now resolves.
 - [ ] **Step 3: Commit.** Message: `Describe the examples folder`. Then run the gate procedure.
+
+### Task 4.5: Revise the README
+
+Added 2026-12-02 (spec Part D amendment, item 9, ruling C45). Runs after Task 4.4, so the
+README can point at the notebooks, and after group 3, so it describes dataretrieval 1.4 and
+the app key as built.
+
+- [ ] **Step 1: Order it by reader.** Someone integrating with the Toolbox (get the exe, the
+  XML contract), someone running the CLI by hand (usage, pointing at `examples/`), and a
+  contributor (Development). Cut the six near-identical `xml-compat` command blocks to one per
+  shell, with the debug flags in prose.
+- [ ] **Step 2: Take reference-output commands out of the README.** The Commands table writes
+  into `dist/outputs/`. Usage examples write elsewhere; the exact commands that regenerate the
+  reference outputs live in Task 3.6's script under `examples/sandbox/dataretrieval_1_4/`,
+  which the README links.
+- [ ] **Step 3: Remove transitional text**: the pre-rename reinstall paragraph (the general
+  rule is in `AGENTS.md`), "remains available", and anything describing how the repo used to
+  be.
+- [ ] **Step 4: Check every claim against the code**: subcommands and flags against `--help`,
+  XML function names and tags against `xml_compat`, the crosswalk table against the field
+  mapping, environment variable names, and every link (`pixi run lint` checks relative links).
+- [ ] **Step 5: Commit.** Message: `Revise the README by reader`. Then the gate procedure.
 
 ---
 

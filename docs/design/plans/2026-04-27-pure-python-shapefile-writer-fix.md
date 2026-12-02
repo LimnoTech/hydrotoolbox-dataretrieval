@@ -17,8 +17,8 @@
 - Modify: `README.md`
 - Modify: `src/waterdata_toolbox_demo/waterdata-package-cli-gui.md`
 - Modify: `tests/test_waterdata_toolbox_demo_package.py`
-- Create: `docs/superpowers/specs/2026-04-27-pure-python-shapefile-writer-fix-design.md`
-- Create: `docs/superpowers/plans/2026-04-27-pure-python-shapefile-writer-fix.md`
+- Create: `docs/design/specs/2026-04-27-pure-python-shapefile-writer-fix-design.md`
+- Create: `docs/design/plans/2026-04-27-pure-python-shapefile-writer-fix.md`
 
 ### Task 1: Add failing tests for the pure-Python writer path
 
