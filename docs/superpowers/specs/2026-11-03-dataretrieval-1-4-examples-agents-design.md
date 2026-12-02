@@ -344,6 +344,31 @@ Read the CI log for the collected test count; green with zero collected tests is
 
 ## Part D — `AGENTS.md` and `CLAUDE.md`
 
+### Amendment, 2026-12-02 (gate 2): no `CLAUDE.md`, markdown at 80 columns
+
+Decided by Anthony Aufdenkampe on 2026-12-02. It supersedes the body of this Part where they
+disagree.
+
+1. **No `CLAUDE.md` (ruling C37).** Claude Code 2.1.277 and later reads `AGENTS.md` when no
+   `CLAUDE.md` exists, and a `CLAUDE.md` in the repo stops it reading `AGENTS.md`. The stub is
+   no longer load-bearing, so it is removed, as limno-agent-kit's repo `AGENTS.md` template
+   directs. The sentence below calling the stub load-bearing is history.
+2. **`AGENTS.md` stays self-contained (ruling C38).** limno-agent-kit now offers a shared core
+   guide that a repo's `AGENTS.md` links to instead of restating. The kit is private and this
+   repo is public, so those links would fail for outside readers. The rule below, written out
+   and not linked, stands. Revisit if the kit becomes public.
+3. **Markdown wraps at 80 columns, checked by rumdl (ruling C39).** The family's line-length
+   rule is 80 columns, with tables, code blocks and headings exempt (the kit's markdown lint
+   setting). rumdl, pinned exactly in the `dev` feature and configured in `[tool.rumdl]` in
+   `pyproject.toml`, checks it in the `lint` task, and so in CI; `rumdl fmt`, run by the
+   `format` task, rewraps. This repo adopts it ahead of the family tooling round
+   (water-data-engine's `2026-11-13-family-tooling-round-design.md`, Theme 2), whose proposed
+   config it follows, with rumdl's extra rules on. Every "hard-wrap at 100" in this spec and the
+   plan reads as 80 from group 2 on.
+4. **Dated records keep their wrap (ruling C40).** `docs/superpowers/**`, the old issue draft
+   `docs/three-call-add-data-and-rawer-shapefile-issue.md` and `License.md` are excluded from
+   rumdl. Specs and plans are rewrapped only when a later round chooses to.
+
 `CLAUDE.md` is one line, `@AGENTS.md` (Claude Code discovers `CLAUDE.md`, not `AGENTS.md`;
 the stub is load-bearing). `AGENTS.md` follows the shape of the sibling repos' files: a
 pointer to README for *what the project is*, then how to work here. Aim near ras2xugrid's

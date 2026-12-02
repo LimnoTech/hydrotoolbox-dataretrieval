@@ -629,6 +629,39 @@ Branch: `dr14/g2-agents` from local `round/dataretrieval-1-4`, after group 1 is 
 - [ ] **Step 4: Commit.** Message: `Add AGENTS.md and the CLAUDE.md stub`. Then run the gate
   procedure. The review checks every claim against the repo, not against this brief.
 
+### Amendment, 2026-12-02: no `CLAUDE.md`, markdown at 80 columns with rumdl
+
+Spec Part D's 2026-12-02 amendment (rulings C37–C40), decided by Anthony Aufdenkampe after Task
+2.1 was committed (`b766a7c`) and before its gate. `CLAUDE.md` is removed; `AGENTS.md` stays
+self-contained; markdown wraps at 80 columns, checked by rumdl; dated records are excluded. Task
+2.2 carries it out, and the gate procedure then covers Tasks 2.1 and 2.2 together. Group 4's
+Task 4.4 also removes the README's `MD057` disable on its `examples/` link.
+
+### Task 2.2: Remove `CLAUDE.md`; rumdl and the 80-column rewrap
+
+**Files:**
+
+- Delete: `CLAUDE.md`
+- Modify: `pyproject.toml`, `pixi.lock`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, this plan
+  and the spec (amendments)
+
+- [ ] **Step 1: Amend the plan and spec; remove `CLAUDE.md`.** Commit: `Drop the CLAUDE.md stub`.
+- [ ] **Step 2: Add rumdl.** `rumdl` at an exact version in the `dev` feature; `[tool.rumdl]`
+  with `line-length = 80`, MD013 exempting tables, code blocks and headings, `reflow = true`,
+  and the dated-record excludes. `lint` runs `ruff check && rumdl check .`; `format` runs
+  `ruff format && rumdl fmt .`. Re-lock: only rumdl is added (plus a purls mapping refresh, as
+  C29). Update the task descriptions in `AGENTS.md` and `README.md`, add the CHANGELOG bullet,
+  and mark the README's `examples/` link with an `MD057` disable until Task 4.4. Commit:
+  `Lint markdown with rumdl at 80 columns`. `rumdl check` still fails at this commit; the next
+  one fixes it.
+- [ ] **Step 3: Rewrap alone.** `pixi run rumdl fmt .`, in a commit with nothing else. Verify
+  that words did not change: the whitespace-collapsed token stream of each file before and after
+  differs only by code-fence languages `rumdl fmt` adds, and no line newly starts a list,
+  heading, quote or table. Commit: `Rewrap markdown to 80 columns`.
+- [ ] **Step 4: Verify.** `pixi run lint`, `pixi run -e ci lint`, the format check, tests in
+  `default` and `ci`, `pixi run typecheck`, `pixi install --locked --all`. Then the gate
+  procedure for group 2.
+
 ---
 
 ## Group 3: dataretrieval 1.4 and the app key
