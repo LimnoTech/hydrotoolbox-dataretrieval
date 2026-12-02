@@ -10,10 +10,6 @@ of the process rules below come from LimnoTech's internal agent-workflow guide
 (private); this file is complete without it, and nothing here asks a reader to
 open it.
 
-There is deliberately no `CLAUDE.md`: Claude Code 2.1.277 and later reads this
-file when no `CLAUDE.md` exists, and adding one (or `CLAUDE.local.md`, or
-`.claude/CLAUDE.md`) stops it reading this file.
-
 ## Critical guardrails
 
 - **Agents commit on a branch.** Never push, merge, tag, publish a release or
@@ -72,6 +68,12 @@ file when no `CLAUDE.md` exists, and adding one (or `CLAUDE.local.md`, or
   unkeyed. Reuse the targets the README and tests use: `02225500` (discharge),
   `324209082430201` (gw_daily), `410947071344803` (gw_periodic) and the bounding
   box `-82.859 31.899 -82.013 32.947`.
+- **`dist/outputs/` is the committed reference output, not scratch space.** Its
+  files (generated 2026-05-27) are what the Toolbox contract is checked against.
+  The README's Commands table writes into them, so for any live run, pass an
+  `--output-dir` outside the repo or under the git-ignored `examples/outputs/`.
+  Commit changes there only in a deliberate regeneration, after Paul Duda signs
+  off.
 
 ## How a round runs
 
@@ -152,10 +154,11 @@ Each of these cost a real round somewhere.
 - **Land a reformat alone**, in a commit with nothing else, after checking
   outstanding branches with
   `git merge-tree --write-tree --name-only <ours> <theirs>`.
-- **Write commands for the shell they run in.** In zsh, `$VAR:path` is a
-  substitution modifier even in double quotes; brace it as `${VAR}:path`. In
-  PowerShell, `$?` is a true/false flag; a native command's exit code is
-  `$LASTEXITCODE`. Inline XML needs `--%` (see Gotchas).
+- **Write commands for the shell they run in.** In zsh, a colon after `$VAR` can
+  start a modifier even in double quotes: `"$ROOT:tests"` is `$ROOT`'s last path
+  component plus `ests` (`:t` is the tail modifier). Brace it as
+  `${ROOT}:tests`. In PowerShell, `$?` is a true/false flag; a native command's
+  exit code is `$LASTEXITCODE`. Inline XML needs `--%` (see Gotchas).
 - **Draft upstream issues in the repo**, one file each under `docs/upstream/`
   (create it with the first), named `YYYY-MM-DD-<project>-<topic>-issue.md`, one
   source line per paragraph. A human files them.
@@ -169,8 +172,8 @@ Before the final review, update dependencies on the round's last branch:
 2. `pixi upgrade --dry-run`: list what the pins hold back in the PR description,
    each marked as a deliberate cap (keep, with its reason) or a stale one
    (remove). It unpins the manifest while it runs and leaves it unpinned if
-   killed, so run nothing else meanwhile, then check
-   `git diff --exit-code pyproject.toml`.
+   killed (*learned in a sibling repo, not yet verified here*), so run nothing
+   else meanwhile, then check `git diff --exit-code pyproject.toml`.
 3. Full verification (below), including `pixi install --locked --all`, the PyPI
    `grep` and a build. Compare the package lines of `git diff pixi.lock` for
    major jumps, downgrades and removed packages.
@@ -185,10 +188,11 @@ Before the final review, update dependencies on the round's last branch:
 | `pixi update [<package>]` | The lock: re-solves to the newest versions the manifest's pins allow; the manifest is untouched | `conda update --all` |
 | `pixi upgrade` | The **manifest**: rewrites the pins to admit the newest releases, then locks | none; like deleting the pins in `environment.yml` and writing new versions back |
 
-Never `pixi upgrade` here: this repo's pins are deliberate, and in a probe it
-removed a cap and pinned every entry to `>=newest,<next major`. After removing a
-cap or raising a floor, run `pixi update <package>`, not `pixi lock`, which
-keeps a locked version that still satisfies the edited manifest.
+Never `pixi upgrade` here: this repo's pins are deliberate, and in a sibling
+repo's probe (not yet verified here) it removed a cap and pinned every entry to
+`>=newest,<next major`. After removing a cap or raising a floor, run
+`pixi update <package>`, not `pixi lock`, which keeps a locked version that
+still satisfies the edited manifest.
 
 ## Verification
 
@@ -203,9 +207,10 @@ Every task runs through pixi, the same in PowerShell, cmd, zsh and bash:
   `ruff format` and `rumdl fmt .` (CI runs `ruff format --check`, and `lint`).
   `pixi run typecheck`.
 - Markdown wraps at 80 columns; tables, code blocks and headings are exempt.
-  `rumdl fmt` rewraps without changing words. Dated records under
-  `docs/design/` keep their original wrap until next edited (the `exclude`
-  list in `[tool.rumdl]`). A markdown-only push triggers no CI run, so run
+  `rumdl fmt` rewraps without changing words. Dated records
+  (`docs/design/specs/`, `docs/design/plans/`, the old issue draft) and
+  `License.md` are excluded in `[tool.rumdl]` and keep their wrap; a later round
+  may rewrap them. A markdown-only branch push triggers no CI run, so run
   `pixi run lint` before handing back a docs change.
 - `pixi run test-live`: only the `live` tests, against the live Water Data
   endpoints. Never in CI.
@@ -310,8 +315,9 @@ Each carries its provenance: *learned here*, or
   only for a workflow on the default branch, so until
   `.github/workflows/ci.yaml` is on `main`, verifying a round branch on Windows
   takes a measurement-only PR into `main` that is closed, never merged.
-  Markdown- and `.gitignore`-only changes trigger no branch or PR run.
-  *Learned here.*
+  Markdown- and `.gitignore`-only changes trigger no branch or PR run. A `v*`
+  tag push runs as a push (Ubuntu tests, lint, format check, typecheck) plus the
+  exe build, even if the tagged commit touched only markdown. *Learned here.*
 - **The size row is only in the job summary**, not the log: the row
   `scripts/measure_bundle.py` prints goes to `$GITHUB_STEP_SUMMARY`.
   *Learned here.*

@@ -222,10 +222,11 @@ ignore = ["SIM105", "SIM117"]
 [tool.rumdl]
 # Markdown lint, the LimnoTech family's settings: 80 columns, with tables, code
 # blocks and headings exempt. Dated records (specs, plans, the old issue draft)
-# keep their original wrap until next edited, and the license stays as issued.
+# and the license are excluded and keep their wrap; a later round may rewrap them.
 line-length = 80
 exclude = [
-    "docs/design/**",
+    "docs/design/specs/**",
+    "docs/design/plans/**",
     "docs/three-call-add-data-and-rawer-shapefile-issue.md",
     "License.md",
 ]
