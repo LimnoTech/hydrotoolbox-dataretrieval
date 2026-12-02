@@ -16,7 +16,7 @@ entry point. Everything else in `src/` changes only where the probe shows v1 dat
 **Tech Stack:** Python 3.12 (pixi), dataretrieval 1.4, pandas, geopandas, pyproj, pyshp,
 PyInstaller, pytest, ruff, pyrefly, jupytext, GitHub Actions with `prefix-dev/setup-pixi`.
 
-**Spec:** `docs/superpowers/specs/2026-11-03-dataretrieval-1-4-examples-agents-design.md`
+**Spec:** `docs/design/specs/2026-11-03-dataretrieval-1-4-examples-agents-design.md`
 (approved 2026-11-05 at `8885be2`). Executors read the spec and this plan. Where they disagree,
 the spec wins, except at the rulings listed under "Rulings this plan makes", which the plan's
 reviewer approves together with the plan.
@@ -197,20 +197,20 @@ Branch: `dr14/g1-packaging-ci` from local `round/dataretrieval-1-4`. dataretriev
 **Files:**
 
 - Create: `.agent-workspace/progress.md` (ignored)
-- Delete: `docs/superpowers/specs/tests/test_cli_repo_boundary.py`, `test_packaging_config.py`, `test_usgs_waterdata_demo.py`
+- Delete: `docs/design/specs/tests/test_cli_repo_boundary.py`, `test_packaging_config.py`, `test_usgs_waterdata_demo.py`
 
 - [ ] **Step 1:** `git switch docs/dataretrieval-1-4-spec`, then
   `git switch -c round/dataretrieval-1-4`, then `git switch -c dr14/g1-packaging-ci`. Run
   `git branch -vv`: neither new branch shows `[origin/...]`.
 - [ ] **Step 2:** `echo '/.agent-workspace/' >> .git/info/exclude`. Create the ledger with the
-  first line `Ledger for docs/superpowers/plans/2026-11-05-dataretrieval-1-4-round.md`, then the
+  first line `Ledger for docs/design/plans/2026-11-05-dataretrieval-1-4-round.md`, then the
   preflight scan required by the workflow. Grep that every symbol this plan names exists or is
   created by a named task: `_INFER_FORMAT_WARNING_PATTERN`,
   `_call_waterdata_with_filtered_datetime_warning`,
   `_call_station_discovery_with_filtered_datetime_warning`, `_infer_shapefile_field_spec`,
   `_STATION_SHAPEFILE_CROSSWALK`, `handle_xml_request`, `_error_xml`, `build_parser`, `main`.
   Record R1–R10.
-- [ ] **Step 3:** `git rm -r docs/superpowers/specs/tests/`. Commit:
+- [ ] **Step 3:** `git rm -r docs/design/specs/tests/`. Commit:
   `Remove spec tests that import the pre-rename package`.
 
 ### Task 1.2: pyproject.toml, lock, .gitignore, `__version__` and `--version`
@@ -575,13 +575,13 @@ alias: the June rename also made a clean break.
 
 - [ ] **Step 1:** Amend this plan and the spec (this section).
 - [ ] **Step 2:** `git mv` the package and spec file; replace the old name outside
-  `docs/superpowers/`; `pixi lock` changes only the source package's name/path (ruling C29:
+  `docs/design/`; `pixi lock` changes only the source package's name/path (ruling C29:
   plus a uv build-host patch bump and a purls mapping refresh); run
   `pixi reinstall` for `default`, `ci` and `build` with the new name.
 - [ ] **Step 3:** README and CHANGELOG: the exe, bundle folder and zip rename under
   "Breaking (Toolbox contract)"; the renamed distribution, import name, console script and repo;
   the `pixi reinstall` line for existing checkouts.
-- [ ] **Step 4:** Verify: old-name grep empty outside `docs/superpowers` and the CHANGELOG, locked
+- [ ] **Step 4:** Verify: old-name grep empty outside `docs/design` and the CHANGELOG, locked
   installs, tests, lint, typecheck, and a `build-exe` smoke check (`--help`, `--version`).
 
 ---

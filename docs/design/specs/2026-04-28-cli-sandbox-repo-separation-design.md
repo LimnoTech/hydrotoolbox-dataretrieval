@@ -106,7 +106,7 @@ Move older readmes and notes into `sandbox/` for now instead of trying to rewrit
 
 ### Superpowers docs
 
-The `docs/superpowers/...` planning/spec files can stay where they are unless you later decide to archive them separately. They are process artifacts, not part of the runtime product surface.
+The `docs/design/...` planning/spec files can stay where they are unless you later decide to archive them separately. They are process artifacts, not part of the runtime product surface.
 
 ## Tests
 

@@ -78,7 +78,7 @@ file when no `CLAUDE.md` exists, and adding one (or `CLAUDE.local.md`, or
 Substantial work runs as a round:
 **brainstorm → spec → plan → execute → review → hand back**. The first three
 produce documents the maintainer approves before any code is written. Specs and
-plans live in `docs/superpowers/specs/` and `docs/superpowers/plans/`; read the
+plans live in `docs/design/specs/` and `docs/design/plans/`; read the
 existing ones before starting work in an area they cover. An agent proposes a
 round and asks before starting one.
 
@@ -204,7 +204,7 @@ Every task runs through pixi, the same in PowerShell, cmd, zsh and bash:
   `pixi run typecheck`.
 - Markdown wraps at 80 columns; tables, code blocks and headings are exempt.
   `rumdl fmt` rewraps without changing words. Dated records under
-  `docs/superpowers/` keep their original wrap until next edited (the `exclude`
+  `docs/design/` keep their original wrap until next edited (the `exclude`
   list in `[tool.rumdl]`). A markdown-only push triggers no CI run, so run
   `pixi run lint` before handing back a docs change.
 - `pixi run test-live`: only the `live` tests, against the live Water Data

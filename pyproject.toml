@@ -205,7 +205,7 @@ line-length = 88
 extend-exclude = ["examples"]
 
 [tool.ruff.format]
-exclude = ["docs/superpowers/**"]
+exclude = ["docs/design/**"]
 
 [tool.ruff.lint]
 preview = true
@@ -225,7 +225,7 @@ ignore = ["SIM105", "SIM117"]
 # keep their original wrap until next edited, and the license stays as issued.
 line-length = 80
 exclude = [
-    "docs/superpowers/**",
+    "docs/design/**",
     "docs/three-call-add-data-and-rawer-shapefile-issue.md",
     "License.md",
 ]

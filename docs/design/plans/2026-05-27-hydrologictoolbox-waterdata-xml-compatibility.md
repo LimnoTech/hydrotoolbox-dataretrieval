@@ -31,7 +31,7 @@
   - add a short note that HydrologicToolbox integration uses the XML entrypoint while the simple CLI remains available for manual use
 
 **Reference:**
-- `docs/superpowers/specs/2026-05-27-hydrologictoolbox-waterdata-xml-compatibility-design.md`
+- `docs/design/specs/2026-05-27-hydrologictoolbox-waterdata-xml-compatibility-design.md`
 
 ## Implementation Notes
 
@@ -57,7 +57,7 @@
 **Files:**
 - Create: `tests/test_xml_compat.py`
 - Reference: `src/waterdata_toolbox_demo/cli.py`
-- Reference: `docs/superpowers/specs/2026-05-27-hydrologictoolbox-waterdata-xml-compatibility-design.md`
+- Reference: `docs/design/specs/2026-05-27-hydrologictoolbox-waterdata-xml-compatibility-design.md`
 
 - [ ] **Step 1: Create the XML compatibility test module**
 

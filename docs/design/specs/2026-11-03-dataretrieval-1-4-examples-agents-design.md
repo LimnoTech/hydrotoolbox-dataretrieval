@@ -365,7 +365,7 @@ disagree.
    (water-data-engine's `2026-11-13-family-tooling-round-design.md`, Theme 2), whose proposed
    config it follows, with rumdl's extra rules on. Every "hard-wrap at 100" in this spec and the
    plan reads as 80 from group 2 on.
-4. **Dated records keep their wrap (ruling C40).** `docs/superpowers/**`, the old issue draft
+4. **Dated records keep their wrap (ruling C40).** `docs/design/**`, the old issue draft
    `docs/three-call-add-data-and-rawer-shapefile-issue.md` and `License.md` are excluded from
    rumdl. Specs and plans are rewrapped only when a later round chooses to.
 
@@ -393,7 +393,7 @@ Sections:
    - The pyarrow ruling from Part A.4, with its measurement.
 2. **How a round runs.** Condensed from `agent-workflow.md`, in this repo's terms:
    brainstorm → spec → plan → execute → review → hand back; specs and plans under
-   `docs/superpowers/specs|plans/`; task-groups and the gate; an integration branch for a
+   `docs/design/specs|plans/`; task-groups and the gate; an integration branch for a
    multi-group round, one merge to `main` per round; closing worktrees before hand-back
    (ignored files die with them); one subagent per unit of judgment, named model tier,
    review on spec + quality from a diff file; the fix loop and scoped re-review; the ledger
@@ -478,7 +478,7 @@ helpers, GUI, checkpoints, old notebooks.
 
 ## Housekeeping
 
-- Delete `docs/superpowers/specs/tests/` (three files). They import
+- Delete `docs/design/specs/tests/` (three files). They import
   `waterdata_toolbox_demo`, the package's name before the rename, so they cannot run.
   `testpaths` would exclude them anyway.
 - README: replace `pip install -e ".[build]"` with the pixi tasks; add a short
