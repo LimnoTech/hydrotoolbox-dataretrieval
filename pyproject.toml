@@ -145,6 +145,8 @@ pytest = "*"
 pyyaml = "*"  # tests/test_package_section.py reads pixi.lock and ci.yaml
 ruff = "*"
 pyrefly = "*"
+# Exact pin: rumdl is 0.x, and a new release can add rules that change what passes.
+rumdl = "==0.3.10"
 
 [tool.pixi.feature.jupyter.dependencies]
 jupyterlab = "*"
@@ -178,9 +180,9 @@ PROJ_NETWORK = "OFF"
 [tool.pixi.tasks]
 test = "pytest"
 test-live = "pytest -m live"
-# No paths: the ruff config's extend-exclude decides scope.
-lint = "ruff check"
-format = "ruff format"
+# No paths: ruff's extend-exclude and rumdl's exclude decide scope.
+lint = "ruff check && rumdl check ."
+format = "ruff format && rumdl fmt ."
 typecheck = "pyrefly check"
 cli = "python -m hydrotoolbox_dataretrieval"
 
@@ -216,6 +218,24 @@ select = [
   "TC001", "D100", "D101", "D102", "D103", "D104",
 ]
 ignore = ["SIM105", "SIM117"]
+
+[tool.rumdl]
+# Markdown lint, the LimnoTech family's settings: 80 columns, with tables, code
+# blocks and headings exempt. Dated records (specs, plans, the old issue draft)
+# keep their original wrap until next edited, and the license stays as issued.
+line-length = 80
+exclude = [
+    "docs/superpowers/**",
+    "docs/three-call-add-data-and-rawer-shapefile-issue.md",
+    "License.md",
+]
+
+[tool.rumdl.MD013]
+tables = false
+code-blocks = false
+headings = false
+# `rumdl fmt` rewraps paragraphs and list items to the limit; words never change.
+reflow = true
 
 [tool.pyrefly]
 project-includes = ["src/hydrotoolbox_dataretrieval"]

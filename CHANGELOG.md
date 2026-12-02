@@ -19,6 +19,9 @@ The previous release is v0.1.0 (tag `v0.1.0`, 2026-09-23).
 - pixi environments `default`, `ci` and `build`, with a committed `pixi.lock`, for linux-64,
   osx-arm64 and win-64. pixi 0.84.2 or newer is required, and CI pins that version.
 - pixi tasks `test`, `test-live`, `lint`, `format`, `typecheck`, `cli` and `build-exe`.
+- Markdown lint with rumdl, configured in `[tool.rumdl]` in `pyproject.toml`: 80 columns, run by
+  the `lint` task and so by CI.
+- `AGENTS.md`, guidance for AI coding agents and contributors.
 - A GitHub Actions workflow. On a push, Ubuntu runs the offline tests, lint, the format check
   and the type check. On pull requests into `main` and on manual runs, Ubuntu, macOS and Windows
   run the tests, lint and format check, with the type check on Ubuntu. A Windows executable build

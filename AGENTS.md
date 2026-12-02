@@ -8,6 +8,10 @@ This repository is public, so its rules are written out here, not linked. Most o
 rules below come from LimnoTech's internal agent-workflow guide (private); this file is complete
 without it, and nothing here asks a reader to open it.
 
+There is deliberately no `CLAUDE.md`: Claude Code 2.1.277 and later reads this file when no
+`CLAUDE.md` exists, and adding one (or `CLAUDE.local.md`, or `.claude/CLAUDE.md`) stops it
+reading this file.
+
 ## Critical guardrails
 
 - **Agents commit on a branch.** Never push, merge, tag, publish a release or work on `main`;
@@ -166,7 +170,12 @@ Every task runs through pixi, the same in PowerShell, cmd, zsh and bash:
 - `pixi run test`: the offline suite in `default` (tests marked `live` are deselected).
 - `pixi run -e ci test`: the same in `ci`, the environment CI tests in (no Jupyter stack). Run it
   before handing back: `default` can pass a test that imports something only Jupyter brings.
-- `pixi run lint`, `pixi run format` (CI runs `ruff format --check`), `pixi run typecheck`.
+- `pixi run lint` runs `ruff check` and `rumdl check .`; `pixi run format` runs `ruff format`
+  and `rumdl fmt .` (CI runs `ruff format --check`, and `lint`). `pixi run typecheck`.
+- Markdown wraps at 80 columns; tables, code blocks and headings are exempt. `rumdl fmt`
+  rewraps without changing words. Dated records under `docs/superpowers/` keep their original
+  wrap until next edited (the `exclude` list in `[tool.rumdl]`). A markdown-only push triggers no
+  CI run, so run `pixi run lint` before handing back a docs change.
 - `pixi run test-live`: only the `live` tests, against the live Water Data endpoints. Never in CI.
 - `pixi run -e build build-exe`: the PyInstaller bundle for the OS it runs on, written to
   `dist/`; on Windows, `dist\hydrotoolbox_dataretrieval\hydrotoolbox_dataretrieval.exe`.

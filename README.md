@@ -244,8 +244,8 @@ Every task below runs with `pixi run <task>`, the same in PowerShell, cmd, zsh a
 | --- | --- |
 | `test` | Runs the offline test suite (tests marked `live` are deselected). |
 | `test-live` | Runs only the `live` tests, which call the live USGS Water Data endpoints. |
-| `lint` | Runs `ruff check`. |
-| `format` | Runs `ruff format`. |
+| `lint` | Runs `ruff check`, then `rumdl check .` for markdown. |
+| `format` | Runs `ruff format`, then `rumdl fmt .`, which rewraps markdown to 80 columns. |
 | `typecheck` | Runs `pyrefly check`. |
 | `build-exe` | Builds the PyInstaller bundle for the OS it runs on, a Windows exe when run on Windows (`build` environment). It first reinstalls the project package so the bundle reports the current git version. |
 | `cli` | Runs `python -m hydrotoolbox_dataretrieval`; pass CLI arguments after `--`. |
@@ -263,8 +263,11 @@ CI (see [.github/workflows/ci.yaml](.github/workflows/ci.yaml)) works like this:
 
 Release history is in [CHANGELOG.md](CHANGELOG.md).
 
-Working with an AI coding agent? See [AGENTS.md](AGENTS.md). Runnable examples are in
-[examples/](examples/).
+Working with an AI coding agent? See [AGENTS.md](AGENTS.md).
+
+<!-- examples/ arrives in group 4; Task 4.4 removes this disable. -->
+<!-- markdownlint-disable-next-line MD057 -->
+Runnable examples are in [examples/](examples/).
 
 ## Credits
 
