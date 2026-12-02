@@ -1,9 +1,9 @@
 # Agent workflow
 
-How multi-step work runs in this repo: rounds, task-group gates, review, and
-finishing a round. [AGENTS.md](../../AGENTS.md) says when to read this: before
-a spec, a plan, or any work longer than one commit. Everything in AGENTS.md
-still applies.
+How multi-step work runs in this repo: rounds, task-group gates, review, the
+rules earlier rounds taught, and finishing a round. [AGENTS.md](../../AGENTS.md)
+says when to read this: before a spec, a plan, or any work longer than one
+commit. Everything in AGENTS.md still applies.
 
 ## How a round runs
 
@@ -55,6 +55,43 @@ round and asks before starting one.
   as a line break). List every ruling with its cost if wrong. End by
   recommending the maintainer clear the session, with a short continuation
   prompt naming the repo, the plan, the ledger and what comes next.
+
+## Rules the work itself taught
+
+Each of these cost a real round somewhere.
+
+- **Assert exact output strings, never shape.** A test asserting
+  `glob("*.parquet")` let a file named `results.gpkg.parquet` ship. Here that
+  means exact file names, header lines and XML responses.
+- **When a defect class recurs, fix the contract that permits it.** A second
+  guard for the same failure means the guard belongs in the function that
+  produced the bad value.
+- **Never judge success through a pipe.** `cmd | tail` reports `tail`'s exit
+  code. Redirect to a file, append `echo "EXIT=$?"` to it, then read the file.
+- **Test what CI has, not what your machine has.** Guard a test by the resource
+  it needs, not by whether it fails locally.
+- **Green by silently skipping is worse than red.** Read the CI log for the
+  collected test count; a green run that collected nothing is a failure.
+- **Bisect a CI-only failure mechanically** before guessing: one process per
+  test file, with `PYTHONFAULTHANDLER=1`, in one run. Each CI experiment costs
+  the maintainer a push.
+- **Stage after each verified step.** `git restore --worktree` restores from the
+  index, so reverting an experiment also loses anything verified but unstaged.
+- **Doc claims are re-measured, not diff-matched**, and every number written
+  into a document states the command or run that produced it.
+- **Prefer claims that cannot rot.** Cite a commit or a date, or say nothing
+  about when.
+- **Land a reformat alone**, in a commit with nothing else, after checking
+  outstanding branches with
+  `git merge-tree --write-tree --name-only <ours> <theirs>`.
+- **Write commands for the shell they run in.** In zsh, a colon after `$VAR` can
+  start a modifier even in double quotes: `"$ROOT:tests"` is `$ROOT`'s last path
+  component plus `ests` (`:t` is the tail modifier). Brace it as
+  `${ROOT}:tests`. In PowerShell, `$?` is a true/false flag; a native command's
+  exit code is `$LASTEXITCODE`. Inline XML needs `--%` (see Gotchas).
+- **Draft upstream issues in the repo**, one file each under `docs/upstream/`
+  (create it with the first), named `YYYY-MM-DD-<project>-<topic>-issue.md`, one
+  source line per paragraph. A human files them.
 
 ## Finishing a round
 

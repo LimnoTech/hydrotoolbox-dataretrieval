@@ -677,6 +677,13 @@ Aufdenkampe after the group 2 gate review, which this task's commits follow.
   the new documents are checked. Verify every sentence of the old `AGENTS.md` survives in the
   new files, except the deliberately shortened ones. Commit:
   `Restructure AGENTS.md around the rules`.
+- [ ] **Step 4: Rewrite for a fresh agent** (spec amendment item 7, ruling C43). `AGENTS.md`
+  in about 120 lines; gotchas to `docs/design/gotchas.md`; the taught rules to
+  `docs/design/agent-workflow.md`; the dependency-list mechanism to a decision record; decision
+  records dated in their file names. This step rewords, so it gets a review that checks every
+  remaining claim against the repo and that no rule was lost. Commit:
+  `Rewrite AGENTS.md for an agent new to the repo`. From here on, Task 3.7's 1.4 gotchas go in
+  `docs/design/gotchas.md`.
 
 ---
 

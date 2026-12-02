@@ -379,6 +379,15 @@ disagree.
    multi-step work. Evidence for standing decisions moves to one file each under
    `docs/design/decisions/` (pyarrow, PROJ's network, the bundle limit), linked from the rule.
    Text moves verbatim; the rules stay in `AGENTS.md`.
+7. **`AGENTS.md` is rewritten for an agent new to the repo (ruling C43).** It is what such an
+   agent needs on every task, in about 120 lines: Must not break, Read before you touch,
+   Commands, Rules for every task, Layout, Notebooks and the sandbox. Gotchas move, verbatim,
+   to `docs/design/gotchas.md`, by area, and a table in `AGENTS.md` says which section to read
+   before touching which files. "Rules the work itself taught" moves to
+   `docs/design/agent-workflow.md`, and `AGENTS.md` keeps a one-line form of the ones that
+   apply to every task. Decision records are named `YYYY-MM-DD-<topic>.md`; a decision that
+   replaces one is a new file. The `dataretrieval 1.4` gotchas that group 3 writes (Task 3.7)
+   go in `docs/design/gotchas.md`, not `AGENTS.md`.
 
 `CLAUDE.md` is one line, `@AGENTS.md` (Claude Code discovers `CLAUDE.md`, not `AGENTS.md`;
 the stub is load-bearing). `AGENTS.md` follows the shape of the sibling repos' files: a
