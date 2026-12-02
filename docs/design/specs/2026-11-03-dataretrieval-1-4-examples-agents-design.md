@@ -368,6 +368,17 @@ disagree.
 4. **Dated records keep their wrap (ruling C40).** `docs/design/**`, the old issue draft
    `docs/three-call-add-data-and-rawer-shapefile-issue.md` and `License.md` are excluded from
    rumdl. Specs and plans are rewrapped only when a later round chooses to.
+5. **`docs/superpowers/` is renamed `docs/design/` (ruling C41).** The family keeps design
+   records there (water-data-engine, nhm-assist). References to the old path in dated records
+   are rewritten; nothing else in them changes. Read `docs/superpowers/` in this spec as
+   `docs/design/`.
+6. **`AGENTS.md` is restructured so the rules come first (ruling C42).** It replaces the
+   eight-section order below: Must not break, Commands, Layout, Rules for every task,
+   Notebooks, Sandbox convention, Gotchas. The round process (how a round runs, finishing a
+   round) moves to `docs/design/agent-workflow.md`, which `AGENTS.md` says to read before
+   multi-step work. Evidence for standing decisions moves to one file each under
+   `docs/design/decisions/` (pyarrow, PROJ's network, the bundle limit), linked from the rule.
+   Text moves verbatim; the rules stay in `AGENTS.md`.
 
 `CLAUDE.md` is one line, `@AGENTS.md` (Claude Code discovers `CLAUDE.md`, not `AGENTS.md`;
 the stub is load-bearing). `AGENTS.md` follows the shape of the sibling repos' files: a

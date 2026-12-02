@@ -662,6 +662,22 @@ Task 4.4 also removes the README's `MD057` disable on its `examples/` link.
   `default` and `ci`, `pixi run typecheck`, `pixi install --locked --all`. Then the gate
   procedure for group 2.
 
+### Task 2.3: Rename `docs/superpowers/`; restructure `AGENTS.md`
+
+Spec Part D's 2026-12-02 amendment, items 5 and 6 (rulings C41, C42), decided by Anthony
+Aufdenkampe after the group 2 gate review, which this task's commits follow.
+
+- [ ] **Step 1: Rename alone.** `git mv docs/superpowers docs/design`; rewrite every path
+  reference. Commit: `Rename docs/superpowers to docs/design`.
+- [ ] **Step 2: Gate review fixes**, in their own commit.
+- [ ] **Step 3: Restructure.** Move the round process to `docs/design/agent-workflow.md` and
+  the pyarrow, PROJ and bundle evidence to `docs/design/decisions/`, verbatim; `AGENTS.md`
+  keeps each rule, its enforcing test and a link. Add a Layout table that says where new specs
+  and plans go. Narrow the rumdl exclude to `docs/design/specs/` and `docs/design/plans/`, so
+  the new documents are checked. Verify every sentence of the old `AGENTS.md` survives in the
+  new files, except the deliberately shortened ones. Commit:
+  `Restructure AGENTS.md around the rules`.
+
 ---
 
 ## Group 3: dataretrieval 1.4 and the app key
