@@ -1,8 +1,8 @@
 # hydrotoolbox-dataretrieval
 
-This repository packages `hydrotoolbox-dataretrieval`, the data-retrieval CLI for
-the USGS Hydrologic Toolbox: a CLI-only executable for Windows that retrieves
-USGS Water Data for the Toolbox.
+This repository packages `hydrotoolbox-dataretrieval`, the data-retrieval CLI
+for the USGS Hydrologic Toolbox: a CLI-only executable for Windows that
+retrieves USGS Water Data for the Toolbox.
 
 ## About The Hydrologic Toolbox
 
@@ -42,10 +42,11 @@ want and unpack it anywhere.
 
 ## Build From Source
 
-To compile the executable yourself, on Windows, install [pixi](https://pixi.sh) (0.84.2 or newer) and run these
-from the repo root. They work the same in PowerShell, cmd, zsh and bash:
+To compile the executable yourself, on Windows, install [pixi](https://pixi.sh)
+(0.84.2 or newer) and run these from the repo root. They work the same in
+PowerShell, cmd, zsh and bash:
 
-```
+```text
 pixi install -e build
 pixi run -e build build-exe
 ```
@@ -73,11 +74,11 @@ or by full path:
 
 ## Run Without The Exe
 
-The executable is Windows-only, but the CLI itself runs in the pixi environments, which are locked
-for linux-64, osx-arm64 and win-64. From the repo root in zsh or bash (in PowerShell or cmd on
-Windows, the same commands work):
+The executable is Windows-only, but the CLI itself runs in the pixi
+environments, which are locked for linux-64, osx-arm64 and win-64. From the repo
+root in zsh or bash (in PowerShell or cmd on Windows, the same commands work):
 
-```
+```text
 pixi install
 pixi run cli -- --help
 ```
@@ -91,6 +92,7 @@ The direct CLI remains available for manual use. HydrologicToolbox integration
 uses the XML entrypoint instead:
 
 `xml-compat` prints exactly one XML response string:
+
 - `<success>...</success>` when files were written
 - `<error>...</error>` when required XML tags are missing or invalid
 
@@ -142,7 +144,8 @@ Supported XML request shapes:
 
 - Station discovery:
   - function name: `GetNWISStations`
-  - required tags: `SaveIn`, one or more `DataType`, and `<region>` with `northbc`, `southbc`, `eastbc`, `westbc`, and `projection`
+  - required tags: `SaveIn`, one or more `DataType`, and `<region>` with
+    `northbc`, `southbc`, `eastbc`, `westbc`, and `projection`
   - supported `DataType` values: `discharge`, `gw_daily`, `gw_periodic`
   - optional tag: `DesiredProjection`
 - Add-data:
@@ -155,8 +158,10 @@ Supported XML request shapes:
 
 Defaults and behavior:
 
-- If `DesiredProjection` is missing, station shapefiles are written in WGS84 / `EPSG:4326`
-- Projected `<region>` bounds are transformed to WGS84 before the Water Data API call
+- If `DesiredProjection` is missing, station shapefiles are written in WGS84 /
+  `EPSG:4326`
+- Projected `<region>` bounds are transformed to WGS84 before the Water Data API
+  call
 - Failures return `<error>...</error>` instead of raw tracebacks
 
 Example station request:
@@ -202,14 +207,19 @@ These examples assume you are running from the repo root in PowerShell.
 | `.\dist\hydrotoolbox_dataretrieval\hydrotoolbox_dataretrieval.exe add-data gw_daily --station-id 324209082430201 --output-dir dist\outputs\add_data_daily` | Writes `gw_daily_324209082430201.csv` with the approved header and body format. |
 | `.\dist\hydrotoolbox_dataretrieval\hydrotoolbox_dataretrieval.exe add-data gw_periodic --station-id 410947071344803 --start-date 1880-01-01 --end-date 2100-01-01 --output-dir dist\outputs\add_data_periodic` | Writes `gw_periodic_410947071344803.csv` with a commented metadata header and a periodic measurement table. |
 
-For `add-data`, the workflow name chooses the built-in USGS parameter automatically:
+For `add-data`, the workflow name chooses the built-in USGS parameter
+automatically:
+
 - `discharge` -> `00060`
 - `gw_daily` -> `72019`
 - `gw_periodic` -> `72019`
 
 ## Crosswalk Note
 
-For shapefile attribute tables, the CLI maps raw Water Data field names to NWIS-style names first, then writes shapefile-safe field names from that mapping. The USGS migration guide is the reference for those aliases: [USGS Water Data migration guide](https://api.waterdata.usgs.gov/docs/ogcapi/migration/).
+For shapefile attribute tables, the CLI maps raw Water Data field names to
+NWIS-style names first, then writes shapefile-safe field names from that
+mapping. The USGS migration guide is the reference for those aliases:
+[USGS Water Data migration guide](https://api.waterdata.usgs.gov/docs/ogcapi/migration/).
 
 | Water Data field | NWIS-style name | Shapefile field |
 | --- | --- | --- |
@@ -223,22 +233,26 @@ For shapefile attribute tables, the CLI maps raw Water Data field names to NWIS-
 
 ## Development
 
-Install [pixi](https://pixi.sh) 0.84.2 or newer (`pixi self-update` upgrades an older one), then from the repo root:
+Install [pixi](https://pixi.sh) 0.84.2 or newer (`pixi self-update` upgrades an
+older one), then from the repo root:
 
-```
+```text
 pixi install
 ```
 
-An environment created before the rename to `hydrotoolbox-dataretrieval`, or before the package
-became a pixi-build source package (v0.1.0 installed it as an editable PyPI dependency), needs
-`pixi reinstall -e <env> hydrotoolbox-dataretrieval` once per environment. Until then it holds the
-old package, and `hydrotoolbox_dataretrieval` will not import.
+An environment created before the rename to `hydrotoolbox-dataretrieval`, or
+before the package became a pixi-build source package (v0.1.0 installed it as an
+editable PyPI dependency), needs
+`pixi reinstall -e <env> hydrotoolbox-dataretrieval` once per environment. Until
+then it holds the old package, and `hydrotoolbox_dataretrieval` will not import.
 
-The `default` environment also carries the Jupyter stack (JupyterLab, jupytext, matplotlib and
-ipykernel). The leaner `ci` environment (core plus test and lint tools) is what CI uses for tests.
+The `default` environment also carries the Jupyter stack (JupyterLab, jupytext,
+matplotlib and ipykernel). The leaner `ci` environment (core plus test and lint
+tools) is what CI uses for tests.
 
-Every task below runs with `pixi run <task>`, the same in PowerShell, cmd, zsh and bash. The
-`build-exe` task lives in the `build` environment, so it is run as `pixi run -e build build-exe`.
+Every task below runs with `pixi run <task>`, the same in PowerShell, cmd, zsh
+and bash. The `build-exe` task lives in the `build` environment, so it is run as
+`pixi run -e build build-exe`.
 
 | Task | What it does |
 | --- | --- |
@@ -252,14 +266,16 @@ Every task below runs with `pixi run <task>`, the same in PowerShell, cmd, zsh a
 
 CI (see [.github/workflows/ci.yaml](.github/workflows/ci.yaml)) works like this:
 
-- On a push, Ubuntu runs the offline tests, the lint check, the format check and the type check.
-- On pull requests into `main` and on manual (`workflow_dispatch`) runs, Ubuntu, macOS and Windows
-  run the tests, lint and format check, and Ubuntu runs the type check.
-- The Windows executable build, with smoke tests and a bundle size measurement, runs on pull
-  requests into `main`, on manual runs and on `v*` tags. A `v*` tag also attaches the zip to a
-  draft GitHub Release.
-- Changes that touch only markdown files or `.gitignore` do not trigger branch or pull request
-  runs. A `v*` tag always triggers a run.
+- On a push, Ubuntu runs the offline tests, the lint check, the format check and
+  the type check.
+- On pull requests into `main` and on manual (`workflow_dispatch`) runs, Ubuntu,
+  macOS and Windows run the tests, lint and format check, and Ubuntu runs the
+  type check.
+- The Windows executable build, with smoke tests and a bundle size measurement,
+  runs on pull requests into `main`, on manual runs and on `v*` tags. A `v*` tag
+  also attaches the zip to a draft GitHub Release.
+- Changes that touch only markdown files or `.gitignore` do not trigger branch
+  or pull request runs. A `v*` tag always triggers a run.
 
 Release history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -271,4 +287,5 @@ Runnable examples are in [examples/](examples/).
 
 ## Credits
 
-Original author: Luka Ludden (LimnoTech). Maintained by Anthony Aufdenkampe (LimnoTech).
+Original author: Luka Ludden (LimnoTech). Maintained by Anthony Aufdenkampe
+(LimnoTech).
