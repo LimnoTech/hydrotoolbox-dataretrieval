@@ -30,6 +30,15 @@ Each carries its provenance: *learned here*, or
   (`[tool.pixi.activation.env]`), so pixi runs match the exe, which never
   fetches datum grids; `tests/test_proj_network.py` checks it. Don't turn it on.
   *Learned here.* [Why](decisions/2026-11-17-proj-network-off.md)
+- **After a dependency change, check nothing comes from PyPI.**
+  `grep '^\s*- pypi:' pixi.lock | sort -u` prints nothing, because the repo
+  installs itself as a conda source package and declares no PyPI-only package.
+  In PowerShell:
+  `Select-String '^\s*- pypi:' pixi.lock | Sort-Object Line -Unique`.
+  *Learned here.*
+- **After removing a cap or raising a floor, run `pixi update <package>`**, not
+  `pixi lock`, which keeps a locked version that still satisfies the edited
+  manifest. *Learned in a sibling repo, not yet verified here.*
 
 ## The exe and PyInstaller
 
@@ -79,21 +88,7 @@ Each carries its provenance: *learned here*, or
   step whose last native call fails on purpose (the malformed `xml-compat` smoke
   check) fails the job unless it ends with `exit 0`. *Learned here.*
 
-## Markdown and the docs
-
-- Markdown wraps at 80 columns; tables, code blocks and headings are exempt.
-  `rumdl fmt` rewraps without changing words. Dated records
-  (`docs/design/specs/`, `docs/design/plans/`, the old issue draft) and
-  `License.md` are excluded in `[tool.rumdl]` and keep their wrap; a later round
-  may rewrap them. A markdown-only branch push triggers no CI run, so run
-  `pixi run lint` before handing back a docs change.
-
-## Tests
-
-- `pixi run -e ci test`: the same in `ci`, the environment CI tests in (no
-  Jupyter stack). Run it before handing back: `default` can pass a test that
-  imports something only Jupyter brings.
-
 ## dataretrieval 1.4
 
-Filled by the 1.4 round's group 3.
+Filled by the 1.4 round's group 3, which also adds this section's row to the
+table in AGENTS.md.

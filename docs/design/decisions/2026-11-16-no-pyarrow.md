@@ -14,7 +14,9 @@ dataretrieval 1.4 round (spec amendment, item 4, in
   - Windows runner, CI run 43934501943, `build-exe` job, rows written by
     `scripts/measure_bundle.py` to the job summary: the zipped bundle grew 296.5
     → 320.4 MB (+23.9 MB) and `--help` 0.47 → 0.51 s (+0.04 s). Both builds
-    predate the lean bundle (see Gotchas); the difference is what pyarrow costs.
+    predate the lean bundle (see
+    [the bundle-size decision](2026-11-16-bundle-size.md)); the difference is
+    what pyarrow costs.
   - macOS, pandas 3.1.1: a one-off local measurement on 2026-11-16, with no
     committed script. A CSV of 34k rows: memory 11.5 → 4.1 MB, `read_csv` 10.9 →
     3.2 ms, `to_csv` 32 → 33 ms. The OGC JSON path, on 34k synthetic features:

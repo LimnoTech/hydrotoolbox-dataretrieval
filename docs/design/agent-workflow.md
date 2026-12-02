@@ -88,7 +88,8 @@ Each of these cost a real round somewhere.
   start a modifier even in double quotes: `"$ROOT:tests"` is `$ROOT`'s last path
   component plus `ests` (`:t` is the tail modifier). Brace it as
   `${ROOT}:tests`. In PowerShell, `$?` is a true/false flag; a native command's
-  exit code is `$LASTEXITCODE`. Inline XML needs `--%` (see Gotchas).
+  exit code is `$LASTEXITCODE`. Inline XML needs `--%` (see
+  [gotchas.md](gotchas.md#powershell)).
 - **Draft upstream issues in the repo**, one file each under `docs/upstream/`
   (create it with the first), named `YYYY-MM-DD-<project>-<topic>-issue.md`, one
   source line per paragraph. A human files them.
@@ -104,7 +105,8 @@ Before the final review, update dependencies on the round's last branch:
    (remove). It unpins the manifest while it runs and leaves it unpinned if
    killed (*learned in a sibling repo, not yet verified here*), so run nothing
    else meanwhile, then check `git diff --exit-code pyproject.toml`.
-3. Full verification ([AGENTS.md, Commands](../../AGENTS.md#commands)),
+3. Full verification ([AGENTS.md, Commands](../../AGENTS.md#commands) and
+   [gotchas.md, Packaging and pixi](gotchas.md#packaging-and-pixi)),
    including `pixi install --locked --all`, the PyPI `grep` and a build. Compare
    the package lines of `git diff pixi.lock` for major jumps, downgrades and
    removed packages.
