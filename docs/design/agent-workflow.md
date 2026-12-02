@@ -105,11 +105,12 @@ Before the final review, update dependencies on the round's last branch:
    (remove). It unpins the manifest while it runs and leaves it unpinned if
    killed (*learned in a sibling repo, not yet verified here*), so run nothing
    else meanwhile, then check `git diff --exit-code pyproject.toml`.
-3. Full verification ([AGENTS.md, Commands](../../AGENTS.md#commands) and
-   [gotchas.md, Packaging and pixi](gotchas.md#packaging-and-pixi)),
-   including `pixi install --locked --all`, the PyPI `grep` and a build. Compare
-   the package lines of `git diff pixi.lock` for major jumps, downgrades and
-   removed packages.
+3. Full verification
+   ([AGENTS.md, Before handing back](../../AGENTS.md#before-handing-back) and
+   [gotchas.md, Packaging and pixi](gotchas.md#packaging-and-pixi)), including
+   `pixi install --locked --all`, the PyPI `grep` and a build. Compare the
+   package lines of `git diff pixi.lock` for major jumps, downgrades and removed
+   packages.
 4. A final whole-branch review on the most capable model, over the full
    merge-base diff: it is the only reviewer that sees all groups together. One
    fix wave, one scoped re-review.

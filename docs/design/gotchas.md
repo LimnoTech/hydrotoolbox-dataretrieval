@@ -78,6 +78,8 @@ Each carries its provenance: *learned here*, or
 - **setup-pixi's input is `environments`, plural.** The singular is ignored with
   a warning and the `default` environment is installed instead.
   *Learned in a sibling repo, not yet verified here.*
+- **The `live` tests never run in CI**, so CI does not depend on USGS uptime.
+  Run them by hand with `pixi run test-live`. *Learned here.*
 
 ## PowerShell
 

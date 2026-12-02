@@ -81,43 +81,24 @@ link to anything private. Naming a private source of a rule is fine.
   security-sensitive action, publishing, a change to the Toolbox contract or to
   an approved design, or when a plan is too broken to follow.
 
-## Commands
+## Before handing back
 
-Everything runs through pixi, the same in PowerShell, cmd, zsh and bash. The
-environments are `default`, `ci` and `build`.
+Everything runs through pixi; `pixi task list` describes the tasks.
 
-- `pixi run test`: the offline suite. Before handing back, also
-  `pixi run -e ci test`: CI's environment has no Jupyter stack, so `default` can
-  pass a test that imports something only Jupyter brings.
-- `pixi run lint` (ruff, and rumdl for markdown), `pixi run format`,
-  `pixi run typecheck`.
-- `pixi run test-live`: the tests that call live USGS services. Never in CI.
-- `pixi run cli -- --help`: the CLI from source.
-- `pixi run -e build build-exe`: the PyInstaller bundle, written to `dist/`.
-- After changing `pyproject.toml`, or pulling a change to it:
-  `pixi reinstall -e <env> hydrotoolbox-dataretrieval`.
-
-Markdown wraps at 80 columns (dated specs and plans are exempt);
-`pixi run format` rewraps it. A markdown-only push triggers no CI run, so run
-`pixi run lint` yourself.
-
-## Layout
-
-| Path | Holds |
-| --- | --- |
-| `src/hydrotoolbox_dataretrieval/` | The CLI package |
-| `tests/` | The offline suite, plus tests marked `live` |
-| `scripts/measure_bundle.py` | Measures the exe bundle; CI uses it |
-| `hydrotoolbox_dataretrieval.spec` | The PyInstaller build |
-| `dist/outputs/` | Committed reference outputs (see Must not break) |
-| `docs/design/specs/`, `docs/design/plans/` | Dated specs and plans |
-| `docs/design/decisions/` | Standing decisions with their evidence, one dated file each |
-| `examples/` | Notebooks and `sandbox/` probes. Not there yet: group 4 of the dataretrieval 1.4 round adds it |
-| `.agent-workspace/` | Git-ignored: the progress log for multi-step work (see agent-workflow.md) and scratch files |
-
-New specs and plans go in `docs/design/specs/` and `docs/design/plans/`, even
-when a skill suggests another folder. Read the existing ones before working in
-an area they cover.
+- These pass: `pixi run test`, `pixi run -e ci test`, `pixi run lint` and
+  `pixi run typecheck`. The `ci` run matters: CI's environment has no Jupyter
+  stack, so `default` can pass a test that imports something only Jupyter
+  brings.
+- A markdown-only push triggers no CI run, so `pixi run lint` is the only check
+  a docs change gets. Markdown wraps at 80 columns (dated specs and plans are
+  exempt); `pixi run format` rewraps it.
+- After changing `pyproject.toml`, or pulling a change to it, run
+  `pixi reinstall -e <env> hydrotoolbox-dataretrieval` for each environment you
+  use (`default`, `ci`, `build`). Until then the old install stays, and imports
+  can fail.
+- New specs and plans go in `docs/design/specs/` and `docs/design/plans/`, even
+  when a skill suggests another folder. Read the existing ones before working in
+  an area they cover.
 
 ## Notebooks and the sandbox
 

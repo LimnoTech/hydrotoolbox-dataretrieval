@@ -684,6 +684,10 @@ Aufdenkampe after the group 2 gate review, which this task's commits follow.
   remaining claim against the repo and that no rule was lost. Commit:
   `Rewrite AGENTS.md for an agent new to the repo`. From here on, Task 3.7's 1.4 gotchas go in
   `docs/design/gotchas.md`.
+- [ ] **Step 5: Stop restating the repo** (spec amendment item 8, ruling C44). Task
+  descriptions into the pixi task definitions; `AGENTS.md`'s Commands and Layout become "Before
+  handing back"; the README's task table and CI paragraph become four commands and two
+  pointers. Commit: `Describe pixi tasks once, in pyproject.toml`.
 
 ---
 
@@ -1083,6 +1087,28 @@ and figure shows.
 - [ ] **Step 2: Check the README.** Its links resolve (`test -e` each one), and the README's
   `examples/` link from Task 1.5 now resolves.
 - [ ] **Step 3: Commit.** Message: `Describe the examples folder`. Then run the gate procedure.
+
+### Task 4.5: Revise the README
+
+Added 2026-12-02 (spec Part D amendment, item 9, ruling C45). Runs after Task 4.4, so the
+README can point at the notebooks, and after group 3, so it describes dataretrieval 1.4 and
+the app key as built.
+
+- [ ] **Step 1: Order it by reader.** Someone integrating with the Toolbox (get the exe, the
+  XML contract), someone running the CLI by hand (usage, pointing at `examples/`), and a
+  contributor (Development). Cut the six near-identical `xml-compat` command blocks to one per
+  shell, with the debug flags in prose.
+- [ ] **Step 2: Take reference-output commands out of the README.** The Commands table writes
+  into `dist/outputs/`. Usage examples write elsewhere; the exact commands that regenerate the
+  reference outputs live in Task 3.6's script under `examples/sandbox/dataretrieval_1_4/`,
+  which the README links.
+- [ ] **Step 3: Remove transitional text**: the pre-rename reinstall paragraph (the general
+  rule is in `AGENTS.md`), "remains available", and anything describing how the repo used to
+  be.
+- [ ] **Step 4: Check every claim against the code**: subcommands and flags against `--help`,
+  XML function names and tags against `xml_compat`, the crosswalk table against the field
+  mapping, environment variable names, and every link (`pixi run lint` checks relative links).
+- [ ] **Step 5: Commit.** Message: `Revise the README by reader`. Then the gate procedure.
 
 ---
 

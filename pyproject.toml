@@ -164,7 +164,7 @@ pyinstaller = "*"
 # manifest changes, not when HEAD moves. Reinstalling just the project package makes
 # hatch-vcs re-read git, so the exe never embeds a stale version.
 refresh-version = "pixi reinstall --locked -e build hydrotoolbox-dataretrieval"
-build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version"] }
+build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version"], description = "Build the PyInstaller bundle for the OS it runs on (a Windows exe on Windows), after reinstalling the package so it reports the current git version" }
 
 [tool.pixi.environments]
 default = { features = ["core", "dev", "jupyter"], solve-group = "default" }
@@ -177,14 +177,15 @@ build = { features = ["core", "build"], solve-group = "default" }
 [tool.pixi.activation.env]
 PROJ_NETWORK = "OFF"
 
+# The descriptions are what `pixi task list` prints; the README points there.
 [tool.pixi.tasks]
-test = "pytest"
-test-live = "pytest -m live"
+test = { cmd = "pytest", description = "Run the offline test suite (tests marked live are deselected)" }
+test-live = { cmd = "pytest -m live", description = "Run only the live tests, which call the USGS Water Data endpoints" }
 # No paths: ruff's extend-exclude and rumdl's exclude decide scope.
-lint = "ruff check && rumdl check ."
-format = "ruff format && rumdl fmt ."
-typecheck = "pyrefly check"
-cli = "python -m hydrotoolbox_dataretrieval"
+lint = { cmd = "ruff check && rumdl check .", description = "Check Python with ruff and markdown with rumdl" }
+format = { cmd = "ruff format && rumdl fmt .", description = "Format Python with ruff and rewrap markdown to 80 columns with rumdl" }
+typecheck = { cmd = "pyrefly check", description = "Type-check with pyrefly" }
+cli = { cmd = "python -m hydrotoolbox_dataretrieval", description = "Run the CLI from source; pass its arguments after --" }
 
 # ---------------------------------------------------------------------------
 # Tooling

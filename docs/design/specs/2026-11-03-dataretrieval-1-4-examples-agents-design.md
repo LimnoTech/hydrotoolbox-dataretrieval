@@ -388,6 +388,16 @@ disagree.
    apply to every task. Decision records are named `YYYY-MM-DD-<topic>.md`; a decision that
    replaces one is a new file. The `dataretrieval 1.4` gotchas that group 3 writes (Task 3.7)
    go in `docs/design/gotchas.md`, not `AGENTS.md`.
+8. **Nothing an agent can read from the repo is restated (ruling C44).** `AGENTS.md` has no
+   Commands or Layout section: it keeps what must pass before a hand-back and where new specs
+   go. Task descriptions live in the task definitions in `pyproject.toml`, which
+   `pixi task list` prints; the README's task table and CI paragraph give way to four commands,
+   that pointer, and a link to `ci.yaml`'s header comment.
+9. **The README is revised in group 4 (ruling C45).** It mixes three readers, sends its
+   Commands table's output into the reference `dist/outputs/`, and carries text that was
+   transitional. Group 3 changes what it describes, and Task 3.6 regenerates each
+   `dist/outputs/` folder from that table as it stands, so the revision waits for a new Task
+   4.5, after the notebooks exist.
 
 `CLAUDE.md` is one line, `@AGENTS.md` (Claude Code discovers `CLAUDE.md`, not `AGENTS.md`;
 the stub is load-bearing). `AGENTS.md` follows the shape of the sibling repos' files: a

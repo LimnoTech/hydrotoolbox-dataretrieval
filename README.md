@@ -246,36 +246,24 @@ editable PyPI dependency), needs
 `pixi reinstall -e <env> hydrotoolbox-dataretrieval` once per environment. Until
 then it holds the old package, and `hydrotoolbox_dataretrieval` will not import.
 
-The `default` environment also carries the Jupyter stack (JupyterLab, jupytext,
-matplotlib and ipykernel). The leaner `ci` environment (core plus test and lint
-tools) is what CI uses for tests.
+The everyday tasks, the same in PowerShell, cmd, zsh and bash:
 
-Every task below runs with `pixi run <task>`, the same in PowerShell, cmd, zsh
-and bash. The `build-exe` task lives in the `build` environment, so it is run as
-`pixi run -e build build-exe`.
+```text
+pixi run test
+pixi run lint
+pixi run typecheck
+pixi run -e build build-exe
+```
 
-| Task | What it does |
-| --- | --- |
-| `test` | Runs the offline test suite (tests marked `live` are deselected). |
-| `test-live` | Runs only the `live` tests, which call the live USGS Water Data endpoints. |
-| `lint` | Runs `ruff check`, then `rumdl check .` for markdown. |
-| `format` | Runs `ruff format`, then `rumdl fmt .`, which rewraps markdown to 80 columns. |
-| `typecheck` | Runs `pyrefly check`. |
-| `build-exe` | Builds the PyInstaller bundle for the OS it runs on, a Windows exe when run on Windows (`build` environment). It first reinstalls the project package so the bundle reports the current git version. |
-| `cli` | Runs `python -m hydrotoolbox_dataretrieval`; pass CLI arguments after `--`. |
+`pixi task list` describes every task; they are defined in `pyproject.toml`. The
+`default` environment also carries the Jupyter stack, and the leaner `ci`
+environment is what CI tests in. The `build-exe` task lives in the `build`
+environment.
 
-CI (see [.github/workflows/ci.yaml](.github/workflows/ci.yaml)) works like this:
-
-- On a push, Ubuntu runs the offline tests, the lint check, the format check and
-  the type check.
-- On pull requests into `main` and on manual (`workflow_dispatch`) runs, Ubuntu,
-  macOS and Windows run the tests, lint and format check, and Ubuntu runs the
-  type check.
-- The Windows executable build, with smoke tests and a bundle size measurement,
-  runs on pull requests into `main`, on manual runs and on `v*` tags. A `v*` tag
-  also attaches the zip to a draft GitHub Release.
-- Changes that touch only markdown files or `.gitignore` do not trigger branch
-  or pull request runs. A `v*` tag always triggers a run.
+CI runs the tests and checks on every push, and on Ubuntu, macOS and Windows for
+pull requests into `main`, where it also builds the Windows executable. The
+header comment of [.github/workflows/ci.yaml](.github/workflows/ci.yaml) says
+which runs get what.
 
 Release history is in [CHANGELOG.md](CHANGELOG.md).
 
