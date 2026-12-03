@@ -1,0 +1,144 @@
+# dataretrieval 1.3 vs 1.4 against the CLI's calls
+
+Why: the CLI moves from dataretrieval 1.3 (Water Data API v0) to 1.4 (API v1).
+The Toolbox contract fixes the CSV and shapefile layouts, so every column the
+CLI writes has to be checked before code changes. This probe runs every
+dataretrieval call the CLI makes, with the CLI's own kwargs, under both
+versions, and records what differs and which output it reaches. The checklist is
+the spec's
+(`docs/design/specs/2026-11-03-dataretrieval-1-4-examples-agents-design.md`,
+Part B, "What water-data-engine found").
+
+## 2026-12-02
+
+Run from the repo root, in zsh. Both versions run in throwaway environments
+pinned to the lock's python, pandas and geopandas-base, so only dataretrieval
+varies. pyproj is added because the CLI's environment has it; without it
+every call carries three CRS warnings.
+
+```sh
+{ for v in 1.3 1.4; do pixi exec --spec "dataretrieval==${v}.*" \
+    --spec "python=3.12" --spec "pandas==3.1.1" \
+    --spec "geopandas-base==1.2.0" --spec pyproj \
+    -- python examples/sandbox/dataretrieval_1_4/probe.py; done; } \
+  > examples/sandbox/dataretrieval_1_4/probe.out 2>&1
+cd examples/sandbox/dataretrieval_1_4
+pixi run python -I summarize.py probe.out > summary.out
+```
+
+Each run makes 13 unkeyed requests, plus three under 1.4 asking for v0
+explicitly. Both runs exited 0: dataretrieval 1.3.0 and 1.4.0, pandas 3.1.1,
+python 3.12.16. `summary.out` is the column-by-column diff and the
+construction-date comparison; section names below are `probe.out`'s.
+
+### The spec's checklist
+
+- **`construction_date`: confirmed, and it reaches two outputs.** 1.4 returns
+  the string the service sends. In `bbox_locations_gw` it has 214 non-null
+  values: 109 at day precision (`19660412`), 41 at month (`197411`), 64 at year
+  (`1969`). 1.3 ran `pd.to_datetime(column, errors="coerce")`
+  (`ogc/shaping.py:296` at `v1.3.0`). That call infers one format per column, so
+  what it kept depended on the other values in the frame. Compared site by site
+  (`summary.out`):
+
+  | Raw value | What 1.3 made of it | Count |
+  | --- | --- | --- |
+  | 8 digits | the same date | 109 |
+  | 4 digits | the first of January | 64 |
+  | 6 digits | missing (NaT) | 40 |
+  | 6 digits | a wrong date: `200506` → `2006-05-20` (USGS-322206082363201) | 1 |
+
+  On its own, which is how the per-station header call sees it, pandas 3.1.1
+  parses `191904` to NaT and `1850` to `1850-01-01`. Checked with
+  `pd.to_datetime(pd.Series([v]), errors="coerce")`. The committed reference
+  `dist/outputs/create_new_project_periodic_bbox/periodic.shp` holds 168
+  records. Its `constructi` field is `C` width 10, and every record equals 1.3's
+  parse of today's raw value (75 day, 45 year, 26 month, 22 null). So the 1.3
+  run reproduces what v0.1.0 wrote. Under 1.4 the CLI would write:
+  - periodic CSV header, `construction_date`: `19890921` where the reference
+    has `1989-09-21` (`locations_gw_periodic`);
+  - station shapefile `constructi`: the raw strings, in a `C` field sized to
+    the longest value, so width 8, not 10. The spec expected a 254-wide field;
+    `_infer_shapefile_field_spec` sizes text fields to their longest value, so
+    that does not happen here. `discharge.shp` is unaffected: stream sites
+    have no construction date under either version (`C` width 1).
+
+- **Time-series metadata: confirmed; reaches no output.** `begin` and `end`
+  are UTC (`1903-06-24 05:00:00+00:00`, where 1.3 gave
+  `1903-06-24 00:00:00.000001`). `begin_utc`, `end_utc`, `hydrologic_unit_code`
+  and `state_name` are gone, and `statistics_begin` is new (null for these
+  stations). The CSV header reads six metadata columns: `time_series_id`,
+  `parameter_code`, `statistic_id`, `parent_time_series_id`,
+  `parameter_description` and `monitoring_location_id`. 1.4 still sends all
+  six (`ts_metadata_discharge`). The HUC comes from monitoring locations, and
+  no path in `src/` reads `begin`, `end` or `state_name`.
+
+- **Numeric `value` is `float64`: confirmed; it restores the reference text.**
+  Daily discharge `value` was `int64` under 1.3 (`1140`) and is `float64`
+  under 1.4 (`1140.0`) (`daily_discharge`). The reference CSV writes `1740.0`,
+  so 1.4 matches it. Groundwater daily values were already `float64`. Not
+  measured here: whether today's CLI on 1.3 writes `1140`. Task 3.6's
+  regeneration compares the CSV text.
+
+- **The unparseable-value warning: none raised; its text is confirmed from
+  source.** None of these calls raised it. Its text in `ogc/shaping.py:327-331`
+  at `v1.4.0` is exactly the string Task 3.3's test uses. Time columns raise
+  the same warning with `datetimes` in place of `numbers`.
+
+- **The "Could not infer format" warning: gone under 1.4.** 1.3 raised it once,
+  on `bbox_locations_gw`, where it parsed `construction_date`. 1.4 raised no
+  warning in any of the 16 calls. Task 3.3 deletes the filter. If pandas
+  raises it again from a time column, Task 3.3's routing sends it to the
+  debug stream or stderr. It is not dropped.
+
+- **v0 still answers under 1.4.** With
+  `dataretrieval.configure(waterdata.WaterdataConfiguration(api_version="v0"))`,
+  `get_time_series_metadata` returns 3 rows with `begin_utc` present (the
+  first `v0 request` section). The v0-shape guard has a real shape to refuse.
+
+### Found here, not on the spec's list
+
+- **Field-measurement `time` is a date in v1. The time of day moved to
+  `time_of_day`. This reaches the periodic CSV.** Raw JSON from the
+  `field-measurements` collection, fetched on 2026-12-02 with one `curl` per
+  API version (`limit=3`) for USGS-410947071344803: v0 sent
+  `1999-04-19T12:00:00+00:00` with `time_of_day` null; v1 sends `1999-04-19`.
+  1.4 parses it to a naive midnight (`datetime64[us]`, was
+  `datetime64[us, UTC]`). Under 1.4, each `v0 request` section also fetches
+  v0 field measurements and tests one rule against v1. The rule: v0's `time`
+  equals v1's date plus `time_of_day`, or plus 12:00 UTC when `time_of_day`
+  is null. It holds for 245 of 245 rows at the periodic station and for
+  12,611 of 12,611 in the bbox. Every `time_of_day` present ends `+00:00`;
+  170 of 245 are null at the station. The CSV prints a midnight timestamp as
+  a date, so the reference's `1989-10-25T12:00:00+00:00` would become
+  `1989-10-25`. The noon for an unknown time of day is v0's convention, not
+  the measurement's.
+- **The periodic CSV body has gained columns at the source, under 1.3 as well.**
+  The CLI writes every column the API sends, apart from five it excludes
+  (`exports.py`, `_prepare_periodic_timeseries_csv_frame`). The reference
+  (2026-05-27) has 16 body columns. Today v0 also sends `reading_type`,
+  `year`, `month`, `day` and `time_of_day`, and v1 adds
+  `sublocation_identifier` (`field_measurements_periodic`, both runs). So
+  v0.1.0 run today would already write 21 columns, and 1.4 would write 22.
+  Dropping those six from the API order leaves exactly the reference's 16, in
+  its order.
+- **Everything else is unchanged.** Daily values: the same 12 columns, in
+  order. Monitoring locations: the same 44 columns, in order; only
+  `construction_date` changes type. Field-measurement `last_modified` keeps
+  its UTC offset.
+
+### What Task 3.4 takes from this
+
+- `construction_date`: 8 digits become `YYYY-MM-DD` and 4 digits `YYYY-01-01`,
+  as v0.1.0 wrote them. **Ruling C47:** 6 digits become blank. v0.1.0 wrote
+  blank for 40 of 41 such values, and for all 26 in the reference shapefile.
+  The 41st was a wrong date, which is not worth reproducing. Question for
+  Paul: write month precision as `YYYY-MM-01` instead? That fills about 26 of
+  168 blank fields in `periodic.shp` with dates, a value change but not a
+  layout change. The shapefile field stays `C` width 10.
+- Periodic `time`: rebuild it from v1's date and `time_of_day`, with 12:00 UTC
+  when the time of day is null. The rule held on every row. This needs a test
+  that Task 3.4's list does not name.
+- Periodic body columns: write a fixed list, the reference's 16 in order,
+  rather than every column the API sends. This also needs a test Task 3.4 does
+  not name.
