@@ -54,7 +54,9 @@ def _print_column_diff(old, new):
         if label.startswith("v0 request"):
             continue
         before, after = _columns(section), _columns(new.get(label, ""))
-        order_kept = list(before) == [c for c in after if c in before]
+        order_kept = [c for c in before if c in after] == [
+            c for c in after if c in before
+        ]
         print(
             f"{label}: {len(before)} -> {len(after)} columns, "
             f"shared order kept: {order_kept}"

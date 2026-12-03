@@ -234,7 +234,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     version = dataretrieval.__version__
-    is_v1 = not version.startswith(("1.0", "1.1", "1.2", "1.3"))
+    major, minor = (int(part) for part in version.split(".")[:2])
+    is_v1 = (major, minor) >= (1, 4)
     if args.save_fixtures and not is_v1:
         parser.error(f"--save-fixtures needs dataretrieval 1.4 or later, not {version}")
 

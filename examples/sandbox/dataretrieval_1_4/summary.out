@@ -8,7 +8,7 @@ daily_gw: 12 -> 12 columns, shared order kept: True
 field_measurements_periodic: 23 -> 24 columns, shared order kept: True
   ~ time: datetime64[us, UTC] -> datetime64[us]
   + sublocation_identifier (object)
-ts_metadata_discharge: 23 -> 20 columns, shared order kept: False
+ts_metadata_discharge: 23 -> 20 columns, shared order kept: True
   - hydrologic_unit_code (str)
   - state_name (str)
   ~ begin: datetime64[us] -> datetime64[us, UTC]
@@ -16,7 +16,7 @@ ts_metadata_discharge: 23 -> 20 columns, shared order kept: False
   - begin_utc (datetime64[us, UTC])
   - end_utc (datetime64[us, UTC])
   + statistics_begin (str)
-ts_metadata_gw: 23 -> 20 columns, shared order kept: False
+ts_metadata_gw: 23 -> 20 columns, shared order kept: True
   - hydrologic_unit_code (str)
   - state_name (str)
   ~ begin: datetime64[us] -> datetime64[us, UTC]
@@ -32,7 +32,7 @@ locations_gw_periodic: 44 -> 44 columns, shared order kept: True
   ~ construction_date: datetime64[us] -> str
 bbox_locations_st: 44 -> 44 columns, shared order kept: True
   ~ construction_date: datetime64[s] -> object
-bbox_ts_metadata_00060: 23 -> 20 columns, shared order kept: False
+bbox_ts_metadata_00060: 23 -> 20 columns, shared order kept: True
   - hydrologic_unit_code (str)
   - state_name (str)
   ~ begin: datetime64[us] -> datetime64[us, UTC]
@@ -42,7 +42,7 @@ bbox_ts_metadata_00060: 23 -> 20 columns, shared order kept: False
   + statistics_begin (str)
 bbox_locations_gw: 44 -> 44 columns, shared order kept: True
   ~ construction_date: datetime64[us] -> str
-bbox_ts_metadata_all: 23 -> 20 columns, shared order kept: False
+bbox_ts_metadata_all: 23 -> 20 columns, shared order kept: True
   - hydrologic_unit_code (str)
   - state_name (str)
   ~ begin: datetime64[us] -> datetime64[us, UTC]
