@@ -11,6 +11,10 @@ Part B, "What water-data-engine found").
 
 ## 2026-12-02
 
+The 2026-12-07 run below replaced `probe.out` and `summary.out`. The figures in
+this section come from the files as committed in `bc85a05`
+(`git show bc85a05:examples/sandbox/dataretrieval_1_4/probe.out`).
+
 Run from the repo root, in zsh, with no API key in effect (`API_USGS_PAT`
 unset, no `~/.dataretrieval/config.toml`). Both versions run in throwaway
 environments pinned to the lock's python, pandas and geopandas-base, so only
@@ -169,3 +173,43 @@ and the construction-date comparisons. Section names below are `probe.out`'s.
 - Periodic body columns: write a fixed list, the reference's 16 in order,
   rather than every column the API sends. This also needs a test Task 3.4
   does not name.
+
+## 2026-12-07
+
+dataretrieval 1.5.0 was released on 2026-12-02 and reached conda-forge on
+2026-12-03 (`pixi search dataretrieval`). Task 3.2's `pixi update` resolves
+it, so the probe was run again with 1.5 added. Same command, with
+`for v in 1.3 1.4 1.5`, then `summarize.py`, which now compares each version
+with the next. All three runs exited 0, with pandas 3.1.1 and python 3.12.16,
+and no API key in effect. This makes 13 + 16 + 16 calls.
+
+- **1.4 → 1.5: no schema change.** All 13 calls return the same columns, in
+  the same order, with the same types. The three monitoring-location calls
+  return the same `construction_date` strings. No warning was raised under
+  1.5. The v0 guard's shape still holds: with `api_version="v0"`, 1.5 still
+  gets `begin_utc`. The field-measurement time rule holds under 1.5 too: 245
+  of 245 rows at the station and 12,608 of 12,608 in the bbox. (The bbox held
+  12,611 on 2026-12-02. That is a change at the source, and both versions see
+  it.)
+- **1.4 → 1.5: date-range bounds no longer depend on the machine's time zone.
+  This reaches the periodic workflow's record window.** Only one request URL
+  changes (`summary.out`, "Request URLs, 1.4.0 -> 1.5.0"): the periodic
+  station's `get_field_measurements`. 1.4 sent
+  `time=1880-01-01T05:50:36Z/2100-01-01T06:00:00Z`: the CLI's naive dates read
+  as local midnight on this machine, whose zone is America/Chicago (local mean
+  time in 1880, CST in 2100). 1.5 sends
+  `1880-01-01T00:00:00Z/2100-01-01T00:00:00Z` (release notes: "A naive date or
+  time is now read as UTC, not the machine's local time"). So, under 1.4, a
+  measurement within a few hours of a user's `--start-date` or `--end-date`
+  could fall in or out of the CSV depending on the time zone of the computer
+  running the CLI. Daily values are unaffected: the `daily` service takes dates
+  only, and their URL did not change.
+- **1.5's other changes do not reach the CLI.** It removes `dataretrieval.nwis`,
+  which nothing in `src/` or `tests/` imports. List filters, `".."` range ends,
+  time-zone codes and `wqp` values are not used by the CLI's calls. The CLI's
+  one list, `time=[start, end]`, is a range, and 1.5 still sends it as one
+  (`start/end` in the URL). The fix for a column's type varying with paging
+  changed no column type here.
+- **The 1.3 and 1.4 runs repeat 2026-12-02's results**, apart from the bbox
+  row count above: the same column diff, warnings, construction-date outcomes
+  (214 values) and agreement with the reference shapefile (168 of 168).

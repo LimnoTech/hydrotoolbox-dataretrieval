@@ -1,4 +1,4 @@
-"""Summarize probe.out: what changed between dataretrieval 1.3 and 1.4.
+"""Summarize probe.out: what changed from one dataretrieval version to the next.
 
 Offline: reads the captured ``probe.out`` and the committed reference
 shapefile, and makes no requests. Runs in the repo's pixi environment (pyshp).
@@ -15,6 +15,8 @@ from pathlib import Path
 
 PAIR = re.compile(r"^  construction_date pair: (\S+) '(.*)'$")
 WARNING = re.compile(r"^  (\w+Warning): (.*)$")
+RUN = re.compile(r"^## dataretrieval (\S+)$", re.MULTILINE)
+URL = re.compile(r"^url: (.*)$", re.MULTILINE)
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -71,8 +73,38 @@ def _print_column_diff(old, new):
                 print(f"  + {column} ({dtype})")
 
 
-def _print_warnings(old, new):
-    for version, sections in (("1.3", old), ("1.4", new)):
+def _strip_api(url):
+    """Drop the API version from a URL's path: 1.4 moved every call to v1."""
+    return re.sub(r"/ogcapi/v\d+/", "/ogcapi/vN/", url)
+
+
+def _print_url_diff(old, new):
+    """Print each call whose URL differs between versions, apart from v0/v1."""
+    changed = 0
+    for label, section in old.items():
+        before = URL.search(section)
+        after = URL.search(new.get(label, ""))
+        if (
+            before
+            and after
+            and _strip_api(before.group(1)) != _strip_api(after.group(1))
+        ):
+            changed += 1
+            print(f"{label}:\n  before {before.group(1)}\n  after  {after.group(1)}")
+    if not changed:
+        print("every request URL is the same, apart from /ogcapi/v0/ -> /v1/")
+
+
+def _print_construction_dates_unchanged(old, new):
+    """Print whether two versions return the same construction_date strings."""
+    for label, section in old.items():
+        before, after = _pairs(section), _pairs(new.get(label, ""))
+        if before or after:
+            print(f"{label}: identical: {before == after} ({len(after)} non-null)")
+
+
+def _print_warnings(runs):
+    for version, sections in runs.items():
         counts = Counter(
             (label, category, message[:60])
             for label, section in sections.items()
@@ -148,13 +180,25 @@ def main(argv=None):
     """Print the summary of the probe.out named in argv (default: beside me)."""
     argv = sys.argv[1:] if argv is None else argv
     path = Path(argv[0]) if argv else Path(__file__).with_name("probe.out")
-    run_13, run_14 = path.read_text(encoding="utf-8").split("## dataretrieval 1.4", 1)
-    old, new = _sections(run_13), _sections(run_14)
-    print(f"# Summary of {path.name}\n")
-    print("## Columns and dtypes, 1.3 -> 1.4\n")
-    _print_column_diff(old, new)
+    text = path.read_text(encoding="utf-8")
+    heads = list(RUN.finditer(text))
+    runs = {
+        head.group(1): _sections(text[head.end() : nxt.start() if nxt else None])
+        for head, nxt in zip(heads, [*heads[1:], None], strict=True)
+    }
+    versions = list(runs)
+    print(f"# Summary of {path.name}: dataretrieval {', '.join(versions)}")
+    for before, after in zip(versions, versions[1:], strict=False):
+        print(f"\n## Columns and dtypes, {before} -> {after}\n")
+        _print_column_diff(runs[before], runs[after])
+        print(f"\n## Request URLs, {before} -> {after}\n")
+        _print_url_diff(runs[before], runs[after])
     print("\n## Warnings caught\n")
-    _print_warnings(old, new)
+    _print_warnings(runs)
+    old, new = runs["1.3.0"], runs["1.4.0"]
+    for later in versions[2:]:
+        print(f"\n## construction_date strings, 1.4.0 -> {later}\n")
+        _print_construction_dates_unchanged(new, runs[later])
     print("\n## construction_date: 1.4's raw string vs what 1.3 parsed\n")
     _print_construction_dates(old, new)
     print("\n## construction_date in the committed reference shapefile\n")

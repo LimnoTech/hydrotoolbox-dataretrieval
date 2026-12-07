@@ -1,6 +1,6 @@
-# Summary of probe.out
+# Summary of probe.out: dataretrieval 1.3.0, 1.4.0, 1.5.0
 
-## Columns and dtypes, 1.3 -> 1.4
+## Columns and dtypes, 1.3.0 -> 1.4.0
 
 daily_discharge: 12 -> 12 columns, shared order kept: True
   ~ value: int64 -> float64
@@ -54,11 +54,44 @@ bbox_field_measurements: 23 -> 24 columns, shared order kept: True
   ~ time: datetime64[us, UTC] -> datetime64[us]
   + sublocation_identifier (object)
 
+## Request URLs, 1.3.0 -> 1.4.0
+
+every request URL is the same, apart from /ogcapi/v0/ -> /v1/
+
+## Columns and dtypes, 1.4.0 -> 1.5.0
+
+daily_discharge: 12 -> 12 columns, shared order kept: True
+daily_gw: 12 -> 12 columns, shared order kept: True
+field_measurements_periodic: 24 -> 24 columns, shared order kept: True
+ts_metadata_discharge: 20 -> 20 columns, shared order kept: True
+ts_metadata_gw: 20 -> 20 columns, shared order kept: True
+locations_discharge: 44 -> 44 columns, shared order kept: True
+locations_gw_daily: 44 -> 44 columns, shared order kept: True
+locations_gw_periodic: 44 -> 44 columns, shared order kept: True
+bbox_locations_st: 44 -> 44 columns, shared order kept: True
+bbox_ts_metadata_00060: 20 -> 20 columns, shared order kept: True
+bbox_locations_gw: 44 -> 44 columns, shared order kept: True
+bbox_ts_metadata_all: 20 -> 20 columns, shared order kept: True
+bbox_field_measurements: 24 -> 24 columns, shared order kept: True
+
+## Request URLs, 1.4.0 -> 1.5.0
+
+field_measurements_periodic:
+  before https://api.waterdata.usgs.gov/ogcapi/v1/collections/field-measurements/items?monitoring_location_id=USGS-410947071344803&parameter_code=72019&time=1880-01-01T05%3A50%3A36Z%2F2100-01-01T06%3A00%3A00Z&limit=50000
+  after  https://api.waterdata.usgs.gov/ogcapi/v1/collections/field-measurements/items?monitoring_location_id=USGS-410947071344803&parameter_code=72019&time=1880-01-01T00%3A00%3A00Z%2F2100-01-01T00%3A00%3A00Z&limit=50000
+
 ## Warnings caught
 
-1.3: 1 warnings
+1.3.0: 1 warnings
   bbox_locations_gw: 1 x UserWarning: Could not infer format, so each element will be parsed indiv...
-1.4: 0 warnings
+1.4.0: 0 warnings
+1.5.0: 0 warnings
+
+## construction_date strings, 1.4.0 -> 1.5.0
+
+locations_gw_daily: identical: True (1 non-null)
+locations_gw_periodic: identical: True (1 non-null)
+bbox_locations_gw: identical: True (214 non-null)
 
 ## construction_date: 1.4's raw string vs what 1.3 parsed
 
