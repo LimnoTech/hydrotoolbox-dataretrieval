@@ -86,6 +86,10 @@ The previous release is v0.1.0 (tag `v0.1.0`, 2026-09-23).
   the CLI's start and end dates as UTC; 1.4 read them in the local time zone of
   the computer running the CLI.
 - The README's build instructions use pixi.
+- The exe is built on Python 3.12, the version the pixi environments pin; the
+  v0.1.0 exe was built on Python 3.14. 3.12 matches the other LimnoTech
+  repositories, so developers keep one set of compiled packages. The CLI's
+  outputs do not depend on the Python version.
 - PROJ's network access is off in every pixi environment (`PROJ_NETWORK=OFF`),
   overriding the conda-forge proj activation script that turns it on. `pixi run`
   now transforms coordinates without fetching datum grids, as the frozen exe
