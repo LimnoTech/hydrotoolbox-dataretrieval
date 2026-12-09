@@ -436,3 +436,41 @@ So it names which gage or which well/piezometer at a site took the reading
 `[I]`. For groundwater it is rare: 57 rows across the whole service against
 the probe's 12,608 rows in one bbox `[I]`. It is null in all 245 rows at
 410947071344803 `[V]`.
+
+## 2026-12-09: Task 3.4 fixtures
+
+Captured with the locked dataretrieval 1.5.0 (ruling C53), pandas 3.1.1,
+Python 3.12.16, no API key in effect:
+
+```sh
+pixi run -e default python examples/sandbox/dataretrieval_1_4/probe.py --save-fixtures
+```
+
+It made the probe's usual calls (13 v1, 3 v0), twice: the first run saved
+each frame's first 20 rows, and those rows do not join. In the bbox, the
+first 20 field-measurement rows are all at the surface site 02225500, so the
+`gw_periodic` station frame came out empty. The probe now picks the
+station-discovery fixtures so that they join (`_fixture_frames`):
+
+- **Candidate frames** (`bbox_locations_gw`, `bbox_locations_st`): rows whose
+  site is in the qualifying frame, sorted by site, at most 5 per
+  `construction_date` precision (8, 6 and 4 digits, and missing). The GW
+  fixture has 5 of each.
+- **Qualifying frames** (`bbox_field_measurements`,
+  `bbox_ts_metadata_00060`): one row per selected site, plus one row for a
+  site that joins nothing, so the filter is exercised too.
+
+It also writes `dtypes.json`, each frame's dtypes as captured. The test
+loader restores them from there, and a test checks that it does. Typing
+them by hand in the test would have to track 13 frames, where the same
+column is `str` in one frame and `object` (all null) in another.
+
+Committed: the 10 CSVs `tests/test_v1_outputs.py` reads, and `dtypes.json`
+whole. `bbox_locations_st`, `bbox_ts_metadata_00060` and
+`bbox_ts_metadata_all` are not read by any test and were not committed; a
+rerun writes them again.
+
+The expected `construction_date` values in the shapefile test come from
+`dist/outputs/create_new_project_periodic_bbox/periodic.shp`. Its record
+values are identical to v0.1.0's today (above): `19660412` → `1966-04-12`,
+`1969` → `1969-01-01`, `197411` → blank, missing → blank.

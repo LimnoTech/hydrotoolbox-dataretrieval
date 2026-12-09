@@ -59,6 +59,8 @@ _PERIODIC_CSV_EXCLUDED_COLUMNS = {
     "workflow_type",
     "geometry",
     "geometry_type",
+    # New in API v1 and not written by v0.1.0 (ruling C63).
+    "sublocation_identifier",
 }
 
 _PERIODIC_CSV_FORCED_QUOTE_FIELDS = {

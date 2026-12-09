@@ -10,6 +10,7 @@ from hydrotoolbox_dataretrieval.exports import (
 )
 from hydrotoolbox_dataretrieval.frame_types import (
     categorize_existing_columns,
+    format_construction_date,
 )
 from hydrotoolbox_dataretrieval.waterdata_calls import (
     call_waterdata,
@@ -120,6 +121,10 @@ def _normalize_station_frame(candidate_frame, qualifying_frame, workflow_type):
     ].copy()
     frame = frame.drop_duplicates(subset=["monitoring_location_id"])
     frame = frame.sort_values("monitoring_location_id").reset_index(drop=True)
+    if "construction_date" in frame.columns:
+        frame["construction_date"] = frame["construction_date"].map(
+            format_construction_date
+        )
     frame = categorize_existing_columns(frame, _STATION_CATEGORICAL_COLUMNS)
 
     return _to_station_geodataframe(frame)

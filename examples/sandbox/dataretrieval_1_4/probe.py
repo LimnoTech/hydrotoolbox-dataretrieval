@@ -7,11 +7,13 @@ the daily date range is narrowed to keep requests small. See ``log.md``.
 
     python probe.py                   # print the report
     python probe.py --save-fixtures   # also write tests/fixtures/waterdata_v1/
+                                      # (CSVs, plus dtypes.json)
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import warnings
 from collections import Counter
@@ -156,13 +158,65 @@ def _print_construction_dates(frame):
         print(f"  construction_date pair: {site} {str(value)!r}")
 
 
-def _save_fixture(label, frame):
-    frame = pd.DataFrame(frame).head(FIXTURE_ROWS).copy()
+# Station discovery joins a candidate frame with a qualifying frame by
+# monitoring_location_id, so the first rows of each rarely overlap. These
+# fixtures keep rows that join instead: (candidate label, qualifying label).
+DISCOVERY_PAIRS = [
+    ("bbox_locations_st", "bbox_ts_metadata_00060"),
+    ("bbox_locations_gw", "bbox_field_measurements"),
+]
+# construction_date precisions to cover, by string length (None: missing).
+PRECISIONS = (8, 6, 4, None)
+
+
+def _precision(value):
+    return None if pd.isna(value) else len(str(value))
+
+
+def _joinable_rows(candidate, qualifying):
+    """Candidate rows that qualify, spread over the construction_date precisions."""
+    ids = set(qualifying["monitoring_location_id"])
+    joined = candidate[candidate["monitoring_location_id"].isin(ids)]
+    joined = joined.sort_values("monitoring_location_id")
+    if "construction_date" not in joined.columns:
+        return joined.head(FIXTURE_ROWS)
+    precision = joined["construction_date"].map(_precision)
+    per_precision = FIXTURE_ROWS // len(PRECISIONS)
+    picked = [
+        joined[precision.isna() if p is None else precision == p].head(per_precision)
+        for p in PRECISIONS
+    ]
+    return pd.concat(picked).sort_values("monitoring_location_id")
+
+
+def _fixture_frames(frames):
+    """Return {label: frame} to save, at most FIXTURE_ROWS rows each (plus one)."""
+    selected = {label: frame.head(FIXTURE_ROWS) for label, frame in frames.items()}
+    for candidate_label, qualifying_label in DISCOVERY_PAIRS:
+        if candidate_label not in frames or qualifying_label not in frames:
+            continue
+        candidate = _joinable_rows(frames[candidate_label], frames[qualifying_label])
+        qualifying = frames[qualifying_label]
+        ids = set(candidate["monitoring_location_id"])
+        matched = qualifying[qualifying["monitoring_location_id"].isin(ids)]
+        # One row that joins nothing, so the filter is exercised too.
+        unmatched = qualifying[~qualifying["monitoring_location_id"].isin(ids)]
+        selected[candidate_label] = candidate
+        selected[qualifying_label] = pd.concat(
+            [matched.drop_duplicates("monitoring_location_id"), unmatched.head(1)]
+        )
+    return selected
+
+
+def _save_fixture(label, frame, dtypes):
+    """Write one fixture CSV and record the frame's dtypes for the test loader."""
+    frame = pd.DataFrame(frame).copy()
+    dtypes[label] = {column: str(dtype) for column, dtype in frame.dtypes.items()}
     if "geometry" in frame.columns and hasattr(frame["geometry"], "to_wkt"):
         frame["geometry"] = frame["geometry"].to_wkt()
     path = FIXTURE_DIR / f"{label}.csv"
     frame.to_csv(path, index=False)
-    print(f"fixture: {path.relative_to(FIXTURE_DIR.parents[2])}")
+    print(f"fixture: {path.relative_to(FIXTURE_DIR.parents[2])} ({len(frame)} rows)")
 
 
 def _call_v0(name, **kwargs):
@@ -258,8 +312,15 @@ def main(argv=None):
         _print_frame(frame)
         if name == "get_monitoring_locations":
             _print_construction_dates(frame)
-        if args.save_fixtures:
-            _save_fixture(label, frame)
+
+    if args.save_fixtures:
+        print()
+        dtypes = {}
+        for label, frame in _fixture_frames(frames).items():
+            _save_fixture(label, frame, dtypes)
+        dtypes_path = FIXTURE_DIR / "dtypes.json"
+        dtypes_path.write_text(json.dumps(dtypes, indent=2) + "\n", encoding="utf-8")
+        print(f"fixture dtypes: {dtypes_path.relative_to(FIXTURE_DIR.parents[2])}")
 
     if is_v1:
         _probe_v0(frames)

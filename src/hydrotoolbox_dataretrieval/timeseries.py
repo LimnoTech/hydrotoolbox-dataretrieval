@@ -9,6 +9,7 @@ from hydrotoolbox_dataretrieval.exports import (
 )
 from hydrotoolbox_dataretrieval.frame_types import (
     categorize_existing_columns,
+    format_construction_date,
 )
 from hydrotoolbox_dataretrieval.waterdata_calls import (
     call_waterdata,
@@ -271,7 +272,9 @@ def _build_periodic_csv_header_metadata(
     _set_header_value(
         header_metadata,
         "construction_date",
-        _row_value(monitoring_location_row, "construction_date"),
+        format_construction_date(
+            _row_value(monitoring_location_row, "construction_date")
+        ),
     )
     _set_header_value(
         header_metadata,
@@ -314,6 +317,22 @@ def _build_periodic_csv_header_metadata(
         _row_value(monitoring_location_row, "depth_source_code"),
     )
     return header_metadata
+
+
+def _rebuild_field_measurement_time(frame):
+    """Return field measurements with ``time`` as v0 gave it (ruling C49).
+
+    v1's ``time`` is the UTC date only, with the clock in ``time_of_day``
+    (null when unknown). v0's ``time`` was that date and clock, or 12:00 UTC
+    when the clock was unknown; the rule held on every row probed.
+    """
+    if "time" not in frame.columns or "time_of_day" not in frame.columns:
+        return frame
+    date = pd.to_datetime(frame["time"]).dt.strftime("%Y-%m-%d")
+    clock = frame["time_of_day"].fillna("12:00:00+00:00")
+    frame = frame.copy()
+    frame["time"] = pd.to_datetime(date + "T" + clock, format="ISO8601", utc=True)
+    return frame
 
 
 # One linear download-and-export sequence; splitting it is a refactor, not a lint fix.
@@ -369,6 +388,7 @@ def get_usgs_timeseries(  # noqa: C901
             parameter_code=effective_parameter_code,
             time=list(date_range),
         )
+        frame = _rebuild_field_measurement_time(frame)
     else:
         raise ValueError(f"Unsupported workflow type: {workflow_type}")
 
