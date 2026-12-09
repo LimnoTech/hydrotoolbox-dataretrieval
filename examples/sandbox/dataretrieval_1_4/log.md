@@ -213,3 +213,64 @@ and no API key in effect. This makes 13 + 16 + 16 calls.
 - **The 1.3 and 1.4 runs repeat 2026-12-02's results**, apart from the bbox
   row count above: the same column diff, warnings, construction-date outcomes
   (214 values) and agreement with the reference shapefile (168 of 168).
+
+## 2026-12-09: which baseline, and why the reference differs
+
+Task 3.3 found that `dist/outputs/` (commit 2b11fba, 2026-05-27) does not
+match what v0.1.0 (tag 11dbb4a, 2026-09-23) writes. Anthony chose v0.1.0's
+behaviour as the baseline for Tasks 3.4 and 3.6, not `dist/outputs/`. Task 3.6
+compares three sets: `dist/outputs/`, v0.1.0 run today, and this branch run
+today.
+
+The reasons for each difference, from the specs, the closed issues
+(#2, #3, #9 and #11) and the Toolbox team's email thread of June 2026:
+
+- **Header quoting: intentional, and asked for by the Toolbox team.** v0.1.0
+  force-quotes `site_no`, `Description`, `Site number`, `Station name` and
+  `HUC code` in the discharge and daily headers, and the ID and code fields in
+  the periodic header. The reference predates this. The Toolbox failed to
+  import the discharge CSV for station 04193500 until the station name was
+  quoted. Sources: spec `2026-06-17-csv-import-retry-robustness-design.md`,
+  commit 986246e, and email from 2026-06-10 to 06-17.
+- **Categorical dtypes: intentional, with no intended output change.** It is a
+  memory optimisation. Its spec,
+  `2026-06-17-categorical-dtype-optimization-design.md`, says quoting and the
+  output schema stay as they are. 2ba58bc fixed the crash it caused in the
+  Toolbox's first test.
+- **Several `<function>` blocks in one `--xml`: intentional.** The Toolbox
+  sends two per call. Commit ad683b5 handles them. This changes request
+  handling, not output files.
+- **Writing the CSV to a temporary file and then replacing it: intentional.**
+  It stops a leftover CSV from a failed attempt from breaking a retry. The
+  file content does not change. Source: the retry-robustness spec.
+- **Latitude `32.0771388888889` became `32.077139`: a change at the source,
+  not ours.** No source commit between 2b11fba and 11dbb4a touches `Latitude`
+  (`git log -S"Latitude"`), and 1.3 and 1.5 both return
+  `POINT (-82.1765 32.077139)` today.
+- **Extra periodic body columns: allowed by the design, but never approved
+  individually.** The periodic body code is the same in 2b11fba and 11dbb4a.
+  It writes the preferred columns first, then every other column the API
+  returns, except an excluded set. Spec
+  `2026-04-29-periodic-csv-rdb-inspired-design.md` allows "other useful
+  periodic measurement fields … if they are true API fields". So when the
+  service added `reading_type`, `year`, `month`, `day`
+  and `time_of_day`, v0.1.0 passed them through. Issue #9 ("wait for Paul
+  Duda's guidance") was closed without recorded guidance.
+
+v0.1.0 is, apart from renames, the build the Toolbox team tested end to end
+on 2026-06-30: HUCs 03130010 and 04100009, all three data types, with no
+issues reported. Every source commit after ad683b5 (2026-06-29) and up to the
+tag is a rename or a cleanup (ca1e104, 55a7d98, 8571408).
+
+What this changes from the 2026-12-02 section:
+
+- **Periodic body columns become a question for Paul,** not a settled
+  decision. Writing "the reference's 16 in order" (above) would now drop
+  columns that v0.1.0 writes today. Measure what v0.1.0 actually writes
+  first. The question for Paul: does the Toolbox read the periodic body by
+  column name or by position? If by name, passthrough is harmless. If by
+  position, a fixed list is needed, and the service can add columns at any
+  time.
+- Field-measurement `time` and `construction_date` are new with v1. Nothing
+  in the specs, issues or email covers their format, so the 2026-12-02
+  decisions stand.
