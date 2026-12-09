@@ -993,8 +993,12 @@ Branch: `dr14/g3-dataretrieval-1-4` from local `round/dataretrieval-1-4`.
   - Write it for Paul: a Windows user, with commands in `cmd` form.
 - [ ] **Step 2: Fill the AGENTS.md gotchas.** Add each 1.4 change that the probe measured, as
   *learned here* with the date. Add the PyInstaller `_app_key` hidden-import behaviour. Add a line
-  under guardrails: "App key: whether embedding is the intended use, and how to rotate it, is
-  pending confirmation from the api.waterdata team (asked 2026-11-03)."
+  under guardrails: "App key: the api.waterdata team told us to embed it in the exe so users need
+  no key of their own (asked 2026-11-03, answer recorded 2026-12-09). The key is used for nothing
+  else, and USGS can raise its capacity on request. Rotation: **[BLANK — Anthony to fill in:
+  USGS's procedure for rotating or revoking the key]**. On our side, set the
+  `WATERDATA_APP_KEY` secret again with the new value and rebuild." Do not write the guardrail
+  into AGENTS.md while the blank is unfilled; stop and ask Anthony.
 - [ ] **Step 3: Update the CHANGELOG.** Its Breaking section matches the log exactly, or reads
   `None` if there is no format difference.
 - [ ] **Step 4: Commit.** Message: `Add Toolbox test checklist; record 1.4 gotchas`. Then run the
@@ -1147,11 +1151,13 @@ Branch: `dr14/g5-round-end` from local `round/dataretrieval-1-4`.
   - The `pixi upgrade --dry-run` list.
   - The PR title and description for **`round/dataretrieval-1-4` → `main`**, to be opened as a
     **draft**. The description includes: the Toolbox contract changes (or "none"); the probe
-    summary; the regeneration report; the app-key state ("CI builds embed the key when the
-    `WATERDATA_APP_KEY` secret exists; until then, builds are unkeyed"); that the draft-release
+    summary; the regeneration report; the app-key state ("the `WATERDATA_APP_KEY` secret
+    exists (set 2026-12-09), so CI builds from this repository embed the key; builds of PRs from
+    forks and Dependabot get no secret and are unkeyed"); that the draft-release
     step is untested until the first tag; the major-version jumps; and the steps for Paul (download
     the PR's `build-exe` artifact, follow `docs/toolbox-test-checklist.md`, and reply on the PR).
 - [ ] **Step 4: Stop.** After Paul's comment, each fix is a short gate on this branch. One of them
   commits the regenerated `dist/outputs/`, by copying `examples/sandbox/dataretrieval_1_4/regenerated/*`
   over `dist/outputs/` and re-running `compare_outputs.py`, which exits 0 against itself. Anthony
-  marks the PR ready, merges it, adds the key to the secret, and tags `v0.2.0`.
+  marks the PR ready, merges it, and tags `v0.2.0`. The key is already in the `WATERDATA_APP_KEY`
+  secret (set 2026-12-09), so nothing is left to do there before the tag.
