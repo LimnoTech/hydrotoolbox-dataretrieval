@@ -352,3 +352,15 @@ Three files differ, all in ways Task 3.4 is planned to handle:
 
 So, under C61, the contract baseline for the periodic body is v0.1.0's 21
 columns, and Task 3.4's open question is only `sublocation_identifier`.
+
+### v0.1.0 on dataretrieval 1.1.2, the version its exe bundles
+
+Rerun the same day with the same launcher, `dataretrieval==1.1.2` in place of
+`1.3.*`, all other pins unchanged (python 3.12.16, not the exe's 3.14). The
+conda build of 1.1.2 reports `__version__` and its package metadata as
+`0.0.0`; the environment's `conda-meta` record is
+`dataretrieval-1.1.2-pyhd8ed1ab_0.json`. All six commands exited 0.
+
+All 23 files are **byte-identical** to the 1.3 run (`cmp`, file by file). So
+the 1.3 run stands as the v0.1.0 baseline, and the comparison with this
+branch above holds for the version the Toolbox runs.
