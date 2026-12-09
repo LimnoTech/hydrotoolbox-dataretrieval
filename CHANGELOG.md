@@ -82,7 +82,9 @@ The previous release is v0.1.0 (tag `v0.1.0`, 2026-09-23).
 - Offline tests are the default for `pytest`; tests marked `live` are deselected
   unless run with `test-live`.
 - The code base is formatted with ruff and passes the ruff lint baseline.
-- `dataretrieval` is constrained to `>=1.3,<1.4`.
+- `dataretrieval` must be `>=1.5`, which uses the Water Data API v1. 1.5 reads
+  the CLI's start and end dates as UTC; 1.4 read them in the local time zone of
+  the computer running the CLI.
 - The README's build instructions use pixi.
 - PROJ's network access is off in every pixi environment (`PROJ_NETWORK=OFF`),
   overriding the conda-forge proj activation script that turns it on. `pixi run`

@@ -60,7 +60,7 @@ classifiers = [
 # 7-10% slower with it; `to_csv` was unchanged; memory fell 60-65%, on tables of a few MB.
 # pandas 3 does not switch `read_csv` to the pyarrow engine; only string storage changes.
 dependencies = [
-  "dataretrieval>=1.4",
+  "dataretrieval>=1.5",
   "geopandas",
   "pandas",
   "pyproj",
