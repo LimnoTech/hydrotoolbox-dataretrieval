@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import warnings
-
 import pandas as pd
 
 from hydrotoolbox_dataretrieval.exports import (
@@ -13,9 +11,9 @@ from hydrotoolbox_dataretrieval.exports import (
 from hydrotoolbox_dataretrieval.frame_types import (
     categorize_existing_columns,
 )
-
-_INFER_FORMAT_WARNING_PATTERN = (
-    r"Could not infer format, so each element will be parsed individually.*"
+from hydrotoolbox_dataretrieval.waterdata_calls import (
+    call_waterdata,
+    check_time_series_metadata_shape,
 )
 
 _STATION_CATEGORICAL_COLUMNS = [
@@ -38,17 +36,6 @@ _STATION_CATEGORICAL_COLUMNS = [
     "aquifer_type_code",
     "depth_source_code",
 ]
-
-
-def _call_station_discovery_with_filtered_datetime_warning(function, **kwargs):
-    """Call a waterdata discovery function while silencing the known date warning."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=_INFER_FORMAT_WARNING_PATTERN,
-            category=UserWarning,
-        )
-        return function(**kwargs)
 
 
 def _load_geopandas():
@@ -138,39 +125,47 @@ def _normalize_station_frame(candidate_frame, qualifying_frame, workflow_type):
     return _to_station_geodataframe(frame)
 
 
-def _get_station_discovery_frames(bbox, workflow_type, waterdata_module):
+def _get_station_discovery_frames(
+    bbox, workflow_type, waterdata_module, debug_logger=None
+):
     """Return candidate, qualifying, and normalized frames for one workflow."""
+
+    def call(function, **kwargs):
+        return call_waterdata(function, debug_logger=debug_logger, **kwargs)[0]
+
     if workflow_type == "discharge":
-        candidate_frame = _call_station_discovery_with_filtered_datetime_warning(
+        candidate_frame = call(
             waterdata_module.get_monitoring_locations,
             bbox=bbox,
             site_type_code="ST",
-        )[0]
-        qualifying_frame = _call_station_discovery_with_filtered_datetime_warning(
+        )
+        qualifying_frame = call(
             waterdata_module.get_time_series_metadata,
             bbox=bbox,
             parameter_code="00060",
-        )[0]
+        )
+        check_time_series_metadata_shape(qualifying_frame)
     elif workflow_type == "gw_daily":
-        candidate_frame = _call_station_discovery_with_filtered_datetime_warning(
+        candidate_frame = call(
             waterdata_module.get_monitoring_locations,
             bbox=bbox,
             site_type_code="GW",
-        )[0]
-        qualifying_frame = _call_station_discovery_with_filtered_datetime_warning(
+        )
+        qualifying_frame = call(
             waterdata_module.get_time_series_metadata,
             bbox=bbox,
-        )[0]
+        )
+        check_time_series_metadata_shape(qualifying_frame)
     elif workflow_type == "gw_periodic":
-        candidate_frame = _call_station_discovery_with_filtered_datetime_warning(
+        candidate_frame = call(
             waterdata_module.get_monitoring_locations,
             bbox=bbox,
             site_type_code="GW",
-        )[0]
-        qualifying_frame = _call_station_discovery_with_filtered_datetime_warning(
+        )
+        qualifying_frame = call(
             waterdata_module.get_field_measurements,
             bbox=bbox,
-        )[0]
+        )
     else:
         raise ValueError(f"Unsupported workflow type: {workflow_type}")
 
@@ -188,6 +183,7 @@ def run_create_new_project_section(
     output_dir,
     waterdata_module=None,
     output_projection=None,
+    debug_logger=None,
 ):
     """Run create-project discovery and write one shapefile per workflow."""
     if waterdata_module is None:
@@ -204,6 +200,7 @@ def run_create_new_project_section(
             bbox,
             workflow_type,
             waterdata_module,
+            debug_logger=debug_logger,
         )
         file_paths = export_station_shapefile_artifacts(
             frame,

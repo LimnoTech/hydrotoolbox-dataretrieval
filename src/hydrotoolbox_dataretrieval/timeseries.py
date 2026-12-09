@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import warnings
-
 import pandas as pd
 
 from hydrotoolbox_dataretrieval.exports import (
@@ -12,9 +10,9 @@ from hydrotoolbox_dataretrieval.exports import (
 from hydrotoolbox_dataretrieval.frame_types import (
     categorize_existing_columns,
 )
-
-_INFER_FORMAT_WARNING_PATTERN = (
-    r"Could not infer format, so each element will be parsed individually.*"
+from hydrotoolbox_dataretrieval.waterdata_calls import (
+    call_waterdata,
+    check_time_series_metadata_shape,
 )
 
 _TIMESERIES_CATEGORICAL_COLUMNS = [
@@ -36,17 +34,6 @@ _TIMESERIES_CATEGORICAL_COLUMNS = [
 def _normalize_monitoring_location_id(station_id):
     """Return the USGS-prefixed monitoring location id expected by waterdata calls."""
     return station_id if station_id.startswith("USGS-") else f"USGS-{station_id}"
-
-
-def _call_waterdata_with_filtered_datetime_warning(function, **kwargs):
-    """Call a waterdata retrieval function while silencing the known date warning."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=_INFER_FORMAT_WARNING_PATTERN,
-            category=UserWarning,
-        )
-        return function(**kwargs)
 
 
 def _row_value(row, column_name):
@@ -360,8 +347,9 @@ def get_usgs_timeseries(  # noqa: C901
                 f"parameter_code={effective_parameter_code} "
                 f"date_range={date_range[0]}/{date_range[1]}"
             )
-        frame, metadata = _call_waterdata_with_filtered_datetime_warning(
+        frame, metadata = call_waterdata(
             waterdata_module.get_daily,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
             time=list(date_range),
@@ -374,8 +362,9 @@ def get_usgs_timeseries(  # noqa: C901
                 f"parameter_code={effective_parameter_code} "
                 f"date_range={date_range[0]}/{date_range[1]}"
             )
-        frame, metadata = _call_waterdata_with_filtered_datetime_warning(
+        frame, metadata = call_waterdata(
             waterdata_module.get_field_measurements,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
             time=list(date_range),
@@ -398,18 +387,21 @@ def get_usgs_timeseries(  # noqa: C901
     ):
         if debug_logger is not None:
             debug_logger("download: querying time-series metadata")
-        timeseries_metadata_frame, _ = _call_waterdata_with_filtered_datetime_warning(
+        timeseries_metadata_frame, _ = call_waterdata(
             waterdata_module.get_time_series_metadata,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
         )
+        check_time_series_metadata_shape(timeseries_metadata_frame)
     if workflow_type in {"discharge", "gw_daily", "gw_periodic"} and hasattr(
         waterdata_module, "get_monitoring_locations"
     ):
         if debug_logger is not None:
             debug_logger("download: querying monitoring-location metadata")
-        monitoring_locations_frame, _ = _call_waterdata_with_filtered_datetime_warning(
+        monitoring_locations_frame, _ = call_waterdata(
             waterdata_module.get_monitoring_locations,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
         )
     if workflow_type in {"discharge", "gw_daily"}:

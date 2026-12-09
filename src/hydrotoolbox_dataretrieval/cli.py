@@ -16,6 +16,7 @@ from hydrotoolbox_dataretrieval.station_discovery import (
     run_create_new_project_section,
 )
 from hydrotoolbox_dataretrieval.timeseries import get_usgs_timeseries
+from hydrotoolbox_dataretrieval.waterdata_calls import WaterDataApiVersionError
 from hydrotoolbox_dataretrieval.xml_compat import handle_xml_request
 
 _WORKFLOW_CHOICES = ("discharge", "gw_daily", "gw_periodic")
@@ -170,57 +171,79 @@ def build_parser():
     return parser
 
 
+def _run_create_new_project(args):
+    """Discover stations in a bbox and write one shapefile per workflow."""
+    workflow_types = _map_workflows(args.wf)
+    results = run_create_new_project_section(
+        tuple(args.bbox),
+        workflow_types,
+        Path(args.output_dir),
+    )
+    for workflow_type in workflow_types:
+        frame = results[workflow_type]["frame"]
+        print(f"{workflow_type}: {len(frame)} stations")
+        for message in results[workflow_type]["artifact_messages"]:
+            print(message)
+    return 0
+
+
+def _run_add_data(args):
+    """Download one station's series and write its CSV."""
+    workflow_type = args.workflow
+    example = DEMO_CONFIG["example_stations"].get(workflow_type, {})
+    station_id = args.station_id or example.get("station_id")
+    parameter_code = example.get("parameter_code")
+    payload = get_usgs_timeseries(
+        station_id,
+        workflow_type,
+        Path(args.output_dir),
+        parameter_code=parameter_code,
+        date_range=(args.start_date, args.end_date),
+    )
+    print(f"{workflow_type}: {len(payload['frame'])} rows")
+    for message in format_artifact_messages(payload["files"]):
+        print(message)
+    return 0
+
+
+def _run_xml_compat(args, argv):
+    """Answer one Toolbox XML request on stdout; exit 1 on an <error>."""
+    debug_logger = _build_xml_debug_logger(args)
+    _log_process_context(debug_logger, argv)
+    try:
+        if debug_logger is not None:
+            response = handle_xml_request(args.xml, debug_logger=debug_logger)
+        else:
+            response = handle_xml_request(args.xml)
+    except Exception:
+        if debug_logger is not None:
+            debug_logger("xml-compat: unhandled exception")
+            debug_logger(traceback.format_exc())
+        raise
+    print(response)
+    return 1 if response.startswith("<error>") else 0
+
+
+_DIRECT_COMMANDS = {
+    "create-new-project": _run_create_new_project,
+    "add-data": _run_add_data,
+}
+
+
 def run_cli(argv):
     """Parse CLI arguments, dispatch a workflow, and print concise output."""
     parser = build_parser()
     argv = list(argv)
     args = parser.parse_args(argv)
 
-    if args.command == "create-new-project":
-        workflow_types = _map_workflows(args.wf)
-        results = run_create_new_project_section(
-            tuple(args.bbox),
-            workflow_types,
-            Path(args.output_dir),
-        )
-        for workflow_type in workflow_types:
-            frame = results[workflow_type]["frame"]
-            print(f"{workflow_type}: {len(frame)} stations")
-            for message in results[workflow_type]["artifact_messages"]:
-                print(message)
-        return 0
-
-    if args.command == "add-data":
-        workflow_type = args.workflow
-        example = DEMO_CONFIG["example_stations"].get(workflow_type, {})
-        station_id = args.station_id or example.get("station_id")
-        parameter_code = example.get("parameter_code")
-        payload = get_usgs_timeseries(
-            station_id,
-            workflow_type,
-            Path(args.output_dir),
-            parameter_code=parameter_code,
-            date_range=(args.start_date, args.end_date),
-        )
-        print(f"{workflow_type}: {len(payload['frame'])} rows")
-        for message in format_artifact_messages(payload["files"]):
-            print(message)
-        return 0
-
     if args.command == "xml-compat":
-        debug_logger = _build_xml_debug_logger(args)
-        _log_process_context(debug_logger, argv)
-        try:
-            if debug_logger is not None:
-                response = handle_xml_request(args.xml, debug_logger=debug_logger)
-            else:
-                response = handle_xml_request(args.xml)
-        except Exception:
-            if debug_logger is not None:
-                debug_logger("xml-compat: unhandled exception")
-                debug_logger(traceback.format_exc())
-            raise
-        print(response)
-        return 1 if response.startswith("<error>") else 0
-
-    parser.error(f"Unsupported command: {args.command}")
+        return _run_xml_compat(args, argv)
+    if args.command not in _DIRECT_COMMANDS:
+        parser.error(f"Unsupported command: {args.command}")
+    # xml-compat turns this into its <error> response; the direct commands
+    # report it on stderr.
+    try:
+        return _DIRECT_COMMANDS[args.command](args)
+    except WaterDataApiVersionError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
