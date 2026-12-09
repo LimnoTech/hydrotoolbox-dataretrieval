@@ -274,3 +274,81 @@ What this changes from the 2026-12-02 section:
 - Field-measurement `time` and `construction_date` are new with v1. Nothing
   in the specs, issues or email covers their format, so the 2026-12-02
   decisions stand.
+
+## 2026-12-09: v0.1.0 run today, against the reference and this branch
+
+The six README Commands-table invocations were run twice, into a scratch
+folder outside the repo: once with v0.1.0 (tag `11dbb4a`, a temporary
+detached worktree, removed afterwards) on dataretrieval 1.3, and once with
+this branch (`62fb8e2`) on 1.5 from the lock. No API key was in effect.
+
+v0.1.0 has no lock file, so its environment was pinned to this branch's lock
+for everything except dataretrieval:
+
+```sh
+pixi exec --spec "dataretrieval==1.3.*" --spec "python=3.12" \
+  --spec "pandas==3.1.1" --spec "geopandas-base==1.2.0" --spec pyproj \
+  --spec "pyshp==3.1.6" \
+  -- env PYTHONNOUSERSITE=1 PYTHONPATH=<worktree>/src python -c \
+  'import sys; from hydrologic_toolbox_data_retrieval_cli.app import main; sys.exit(main())' ...
+```
+
+That resolved dataretrieval 1.3.0, pandas 3.1.1, geopandas 1.2.0, pyshp
+3.1.6, pyproj 3.8.0 and shapely 2.2.0 (printed from the environment).
+`run_six.sh <outdir> <launcher...>` runs the six commands. The branch's
+launcher was `pixi run -e default hydrotoolbox-dataretrieval`. All twelve
+commands exited 0. The branch wrote nothing to stderr beyond its progress
+lines. `compare_outputs.py` compares two sets, run with
+`pixi run -e default python -I compare_outputs.py <a> <b> <label-a> <label-b>`;
+its outputs are `compare_ref_vs_v010.out` and `compare_v010_vs_branch.out`.
+
+Not reproduced: the exe committed at the tag bundles dataretrieval **1.1.2**
+on Python 3.14 (`git ls-tree -r --name-only 11dbb4a`, the `.dist-info`
+folders and `python314.dll` under
+`dist/hydrologic_toolbox_data_retrieval_cli/`).
+So "what the Toolbox runs" is v0.1.0's code on 1.1.2. This run used 1.3, as
+planned.
+
+### Reference (`dist/outputs/`) against v0.1.0 today
+
+The same 23 files in both. `.cpg`, `.prj` and `.shx` files are identical.
+
+- **Shapefiles: no schema change.** All four keep the same 30 fields, types
+  and widths, and the same record counts (58, 58, 4, 168). Values differ only
+  in the latitude at 02225500 (`32.07713889` → `32.077139`, in `dec_lat_va`
+  and the point), as the section above found. Every `.dbf` differs from the
+  reference in two bytes: the header's last-update date (bytes 1–3,
+  `7e0504`/`7e041d` in the reference, `7e0c09` today).
+- **Discharge and daily CSVs.** Line 2 differs by the header quoting and the
+  latitude, as expected. Column names are the same. Body rows: 34,357 against
+  34,133 (discharge) and 15,426 against 15,202 (daily); today's files run to
+  2026-12-08. Some recent rows changed approval status or value at the
+  source, for example 2026-01-12 at the daily site, `Provisional` →
+  `Approved`.
+- **Periodic CSV.** Line 2 differs by the quoting only. 245 rows in both. The
+  body has 21 columns, not 16: `reading_type` after
+  `field_measurements_series_id`, then `year`, `month`, `day` and
+  `time_of_day` before `field_measurement_id`. Every row differs, because the
+  service has reissued `field_measurements_series_id`, `field_measurement_id`
+  and `last_modified` since 2026-05-27. `time` is unchanged
+  (`1989-10-25T12:00:00+00:00`).
+
+### v0.1.0 today against this branch today
+
+Discharge and daily CSVs, and both discharge shapefiles, are **byte-identical**.
+Three files differ, all in ways Task 3.4 is planned to handle:
+
+- **Periodic CSV, line 2:** `construction_date` is `19890921`; v0.1.0 writes
+  `1989-09-21`.
+- **Periodic CSV, body:** `time` is a date (`1989-10-25`) where v0.1.0 writes
+  `1989-10-25T12:00:00+00:00` (C49's rebuild). The branch writes 22 columns:
+  v0.1.0's 21 plus `sublocation_identifier`, before `field_measurement_id`,
+  null in all 245 rows. Non-null counts in both: `reading_type`, `year`,
+  `month`, `day` 245; `time_of_day` 75.
+- **`daily.shp` and `periodic.shp`:** `constructi` is `C` width 8 holding raw
+  strings (`19550101`, `197411`) where v0.1.0 writes width 10
+  (`1955-01-01`, blank for month precision). 4 of 4 and 146 of 168 records
+  differ. No other field or geometry differs.
+
+So, under C61, the contract baseline for the periodic body is v0.1.0's 21
+columns, and Task 3.4's open question is only `sublocation_identifier`.
