@@ -364,3 +364,75 @@ conda build of 1.1.2 reports `__version__` and its package metadata as
 All 23 files are **byte-identical** to the 1.3 run (`cmp`, file by file). So
 the 1.3 run stands as the v0.1.0 baseline, and the comparison with this
 branch above holds for the version the Toolbox runs.
+
+## 2026-12-09: what the periodic CSV's newer columns mean
+
+A desk check, asked while wording the question to Paul (issue #22). Markers
+as in the `research` skill: `[V]` checked against an opened source or a
+probe run here, `[I]` inferred, `[U]` not checked.
+
+Definitions, from the service's own schema: the `field-measurements`
+queryables, fetched raw today from
+
+```text
+https://api.waterdata.usgs.gov/ogcapi/{v0,v1}/collections/field-measurements/queryables?f=json
+```
+
+v1 has 63 fields and v0 has 62; `sublocation_identifier` is the one v1 adds
+`[V]`.
+
+| Field | USGS description (v1 queryables, verbatim) |
+| --- | --- |
+| `sublocation_identifier` | "An optional human-readable identifier used to specify where measurements are recorded at a monitoring location." |
+| `reading_type` | "Distinguishes field-measurement readings from measurements. Readings have a value of ReferencePrimary; measurements are Discharge or MeanGageHeight." |
+| `year` | "The calendar year the field measurement was taken." |
+| `month` | "The calendar month the field measurement was taken. If null, the month is unknown." |
+| `day` | "The day of the month the field measurement was taken. If null, the day is unknown." |
+| `time_of_day` | "The time of day the field measurement was taken. If null, the time of day is unknown." |
+
+dataretrieval's docstrings repeat these
+(`dataretrieval/waterdata/measurements.py` at `v1.5.0` and at `origin/main`
+`39ae38f3`, unchanged between them), and so does the published reference page,
+`https://doi-usgs.github.io/dataretrieval-python/reference/waterdata.html`
+`[V]`. Its `sublocation_identifier` text instead gives the examples
+`"Primary"`, `"Backup"` and `"HWM"`; those examples appear in no USGS source
+read here `[U]`.
+
+Why they exist:
+
+- **`year`, `month`, `day`, `time_of_day`:** USGS's v1 release post
+  ("Announcing V1 of the WDFN APIs", waterdata.usgs.gov/blog/api-v1-release,
+  posted 2026-09-04, updated 2026-10-17; read through a web-fetch subagent,
+  quotes checked by it, not by `curl`) says field-measurement times are not
+  always known to the second (old hand-written sheets), so, as for peak flows,
+  the date parts go in separate fields, null when unknown, and v1's `time`
+  becomes a UTC date `[V]`. The post says v0 already had these four fields
+  `[V]`. They are absent from the 2026-05-27 reference CSV, so the service
+  added them to v0 between then and v0.1.0's run today `[I]`.
+- **`reading_type`:** no rationale found in the release post, the migration
+  guide or dataretrieval's NEWS and release notes. It separates readings
+  (`ReferencePrimary`, which every row at 410947071344803 carries) from
+  discharge and gage-height measurements `[V]`.
+- **`sublocation_identifier`:** no rationale published. dataretrieval PR #436
+  (merged 2026-10-07) records only that its live tests found the field on
+  `field-measurements-metadata` by 2026-09-30 and on `field-measurements` by
+  2026-10-03 `[V]`. The release notes for 1.4.0 and 1.5.0
+  (`gh api repos/DOI-USGS/dataretrieval-python/releases`) list the parameter
+  additions only `[V]`.
+
+What `sublocation_identifier` holds in practice: two v1 queries with the
+filter `sublocation_identifier IS NOT NULL` (cql-text, `limit=500`, properties
+only):
+
+- **All parameters:** 500 rows from 244 sites, all `ReferencePrimary`
+  readings of gage height (`00065`). Most common values: `UPSTREAM` 30,
+  `DOWNSTREAM` 21, `Primary` 15, `Discontinued` 14, `Downstream` 12,
+  `PRIMARY` 10, `HEADWATER` 10, `PUBLISHED DOWNSTREAM` 10 `[V]`. Free text,
+  in no fixed case or vocabulary.
+- **`parameter_code = '72019'`:** 57 rows from 6 sites: `Piezometer 2` 22,
+  `Piezometer 3` 16, `Water Well` 14, and four others `[V]`.
+
+So it names which gage or which well/piezometer at a site took the reading
+`[I]`. For groundwater it is rare: 57 rows across the whole service against
+the probe's 12,608 rows in one bbox `[I]`. It is null in all 245 rows at
+410947071344803 `[V]`.
