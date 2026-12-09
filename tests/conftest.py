@@ -33,6 +33,9 @@ class FakeWaterdata:
         """Return a fake for waterdata.<name> that records, warns and returns."""
 
         def fake(**kwargs):
+            unknown = (set(self.frames) | set(self.warns)) - set(WATERDATA_FUNCTIONS)
+            if unknown:
+                raise KeyError(f"not a faked waterdata function: {sorted(unknown)}")
             self.calls.append((name, kwargs))
             for message in self.warns.get(name, []):
                 warnings.warn(message, UserWarning, stacklevel=2)
