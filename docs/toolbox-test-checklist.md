@@ -1,7 +1,8 @@
 # Hydrologic Toolbox test checklist: the dataretrieval 1.4 round
 
 For Paul Duda, to test a new `hydrotoolbox_dataretrieval.exe` before it is
-released. This round moves the CLI to dataretrieval 1.5, which reads the
+released. This round, named for dataretrieval 1.4, the first release to read
+the new API, moves the CLI to dataretrieval 1.5, which reads the
 USGS Water Data API v1 instead of v0, and builds the exe with a Water Data app
 key in it, so Toolbox users need no key of their own.
 

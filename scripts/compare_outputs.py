@@ -77,13 +77,34 @@ def _files(root):
 
 
 def _split_csv(path):
-    lines = path.read_text(encoding="utf-8").splitlines()
+    # Decoded without newline translation and read through csv, so a quoted
+    # cell keeps its line break, whatever the break is.
+    stream = io.StringIO(path.read_bytes().decode("utf-8"), newline="")
     header = []
-    while lines and lines[0].startswith("#"):
-        header.append(lines.pop(0))
-    columns = lines.pop(0) if lines else ""
-    # Through a file-like object, so a quoted cell may hold a line break.
-    return header, columns, list(csv.reader(io.StringIO("\n".join(lines))))
+    while True:
+        start = stream.tell()
+        line = stream.readline()
+        if not line.startswith("#"):
+            stream.seek(start)
+            break
+        header.append(line.rstrip("\r\n"))
+    columns = stream.readline().rstrip("\r\n")
+    return header, columns, list(csv.reader(stream))
+
+
+def _line_endings(path):
+    """Return the endings of the ``#`` lines and the column line, then the body's set.
+
+    The exe writes LF after the ``#`` lines and CRLF after the rest; a file
+    converted by git or an editor differs in one part or the other.
+    """
+    lines = path.read_bytes().split(b"\n")[:-1]
+    endings = [b"CRLF" if line.endswith(b"\r") else b"LF" for line in lines]
+    # The ``#`` lines and the column line after them.
+    head = next(
+        (n for n, line in enumerate(lines) if not line.startswith(b"#")), len(lines)
+    ) + 1
+    return tuple(endings[:head]), frozenset(endings[head:])
 
 
 def _keyed_rows(rows):
@@ -112,8 +133,9 @@ def _compare_header(rel, ref_header, new_header, report):
 def _compare_row(rel, date, names, rows, report, reported, filled):
     """Compare one shared row; return True if a value changed without its shape.
 
-    ``reported`` holds the columns already reported as format differences;
-    ``filled`` gathers ``(side, column)`` for every non-blank cell.
+    ``reported`` holds the positions of columns already reported as format
+    differences; ``filled`` gathers ``(side, position)`` for every non-blank
+    cell. Positions, not names, so a repeated column name hides nothing.
     """
     ref_row, new_row = rows
     value_changed = False
@@ -121,14 +143,14 @@ def _compare_row(rel, date, names, rows, report, reported, filled):
         ref_cell = ref_row[index] if index < len(ref_row) else ""
         new_cell = new_row[index] if index < len(new_row) else ""
         if ref_cell:
-            filled.add(("reference", name))
+            filled.add(("reference", index))
         if new_cell:
-            filled.add(("new", name))
+            filled.add(("new", index))
         if ref_cell == new_cell:
             continue
         if ref_cell and new_cell and shape(ref_cell) != shape(new_cell):
-            if name not in reported:
-                reported.add(name)
+            if index not in reported:
+                reported.add(index)
                 report.format(
                     f"{rel}: column {name}: format differs on {date}: "
                     f"'{shape(ref_cell)}' -> '{shape(new_cell)}'"
@@ -138,29 +160,31 @@ def _compare_row(rel, date, names, rows, report, reported, filled):
     return value_changed
 
 
-def _blank_columns(rel, names, filled, what, report):
-    """Fail a column filled in the reference and blank on every shared row."""
-    for name in names:
-        if ("reference", name) in filled and ("new", name) not in filled:
-            report.format(f"{rel}: {what} {name}: blank on every shared {_UNIT[what]}")
-
-
 _UNIT = {"column": "row", "field": "site"}
 
 
-def _check_row_lengths(rel, names, rows, report):
-    for row in rows:
+def _blank_columns(rel, names, filled, what, report):
+    """Fail a column filled in the reference and blank on every shared row."""
+    for index, name in enumerate(names):
+        if ("reference", index) in filled and ("new", index) not in filled:
+            report.format(f"{rel}: {what} {name}: blank on every shared {_UNIT[what]}")
+
+
+def _check_row_lengths(rel, names, side, rows, report):
+    """Fail the first row on one side whose cell count differs from the columns."""
+    for number, row in enumerate(rows, start=1):
         if len(row) != len(names):
-            date = row[0][:10] if row else ""
+            where = row[0][:10] if row else "blank"
             report.format(
-                f"{rel}: row on {date} has {len(row)} cells, not {len(names)}"
+                f"{rel}: {side} row {number} ({where}) has {len(row)} cells, "
+                f"not {len(names)}"
             )
             return
 
 
 def compare_csv(rel, reference, new, report):
     """Compare one CSV: header and column lines exactly, rows by date."""
-    if (b"\r\n" in reference.read_bytes()) != (b"\r\n" in new.read_bytes()):
+    if _line_endings(reference) != _line_endings(new):
         report.format(f"{rel}: line endings differ")
     ref_header, ref_columns, ref_rows = _split_csv(reference)
     new_header, new_columns, new_rows = _split_csv(new)
@@ -174,7 +198,8 @@ def compare_csv(rel, reference, new, report):
         return
 
     names = next(csv.reader([ref_columns]))
-    _check_row_lengths(rel, names, new_rows, report)
+    _check_row_lengths(rel, names, "reference", ref_rows, report)
+    _check_row_lengths(rel, names, "new", new_rows, report)
     ref_keyed, new_keyed = _keyed_rows(ref_rows), _keyed_rows(new_rows)
     shared = [key for key in ref_keyed if key in new_keyed]
     if ref_rows and not shared:
@@ -237,13 +262,13 @@ def compare_shapefile(rel, reference, new, report):
         names = [f.name for f in ref_fields]
         filled = set()
         for site in shared:
-            for name, ref_value, new_value in zip(
-                names, ref_by_site[site], new_by_site[site], strict=True
+            for index, (ref_value, new_value) in enumerate(
+                zip(ref_by_site[site], new_by_site[site], strict=True)
             ):
                 if ref_value not in ("", None):
-                    filled.add(("reference", name))
+                    filled.add(("reference", index))
                 if new_value not in ("", None):
-                    filled.add(("new", name))
+                    filled.add(("new", index))
         _blank_columns(rel, names, filled, "field", report)
         report.note(f"{rel}: shared sites: {len(shared)}")
         if differing:

@@ -564,8 +564,11 @@ waits for Paul Duda's sign-off (spec B.2).
 from `checklist_capture.py`, run once through this branch's CLI
 (`pixi run -e default cli`) between 02:26 and 02:28 UTC on 2026-12-10, with
 no API key in effect: nine requests and the `--debug` key-state check, about
-20 API requests. All exit codes were as expected (0 for the seven valid
-requests, 1 for the two invalid ones). `checklist_capture.json` holds each
+20 API requests. All exit codes were as expected: 0 for the seven valid
+requests, and 1 for the two invalid ones and for the key-state check, whose
+request is deliberately broken. The capture's key state is `none`, as it
+should be for a run with no key; the checklist expects `embedded` from the
+exe under test, which is built with the key. `checklist_capture.json` holds each
 request's XML, exit code, stdout and stderr, and the record count and first
 and last rows of each written file, with the save folder replaced by
 `<SaveIn root>`. In the README's projected example region: 258 discharge,

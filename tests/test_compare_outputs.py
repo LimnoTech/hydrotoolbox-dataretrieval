@@ -271,12 +271,34 @@ def test_a_short_row_fails(trees, capsys):
     status, report = _compare(reference, new, capsys)
 
     assert status == 1
-    assert f"{DISCHARGE_CSV}: row on 1903-06-24 has 3 cells, not 4" in report
+    assert f"{DISCHARGE_CSV}: new row 1 (1903-06-24) has 3 cells, not 4" in report
 
 
-def test_line_ending_change_fails(trees, capsys):
-    """The exe writes CRLF after the column line; LF-only output is format."""
+def _write_exe_endings(path):
+    """Rewrite as the exe writes: LF after the ``#`` lines, CRLF after the rest."""
+    lines = path.read_bytes().split(b"\n")[:-1]
+    path.write_bytes(
+        b"".join(
+            line + (b"\n" if line.startswith(b"#") else b"\r\n") for line in lines
+        )
+    )
+
+
+def test_lf_only_output_fails_against_the_exe_endings(trees, capsys):
+    """Output converted to LF only is format: the exe writes CRLF after the columns."""
     reference, new = trees("add_data_discharge")
+    _write_exe_endings(reference / DISCHARGE_CSV)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: line endings differ" in report
+
+
+def test_crlf_header_lines_fail_against_the_exe_endings(trees, capsys):
+    """CRLF after the ``#`` lines too is format, though both files hold CRLF."""
+    reference, new = trees("add_data_discharge")
+    _write_exe_endings(reference / DISCHARGE_CSV)
     path = new / DISCHARGE_CSV
     path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
 
@@ -284,6 +306,87 @@ def test_line_ending_change_fails(trees, capsys):
 
     assert status == 1
     assert f"{DISCHARGE_CSV}: line endings differ" in report
+
+
+def test_one_stray_crlf_fails_against_the_exe_endings(trees, capsys):
+    """An LF file with a single CRLF line does not match the exe's endings."""
+    reference, new = trees("add_data_discharge")
+    _write_exe_endings(reference / DISCHARGE_CSV)
+    path = new / DISCHARGE_CSV
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n", 3))
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: line endings differ" in report
+
+
+def test_the_exe_endings_on_both_sides_pass(trees, capsys):
+    """The same mixed endings on both sides are no difference."""
+    reference, new = trees("add_data_discharge")
+    _write_exe_endings(reference / DISCHARGE_CSV)
+    _write_exe_endings(new / DISCHARGE_CSV)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 0
+    assert "line endings" not in report
+
+
+def test_a_quoted_line_break_stays_in_its_cell(trees, capsys):
+    """A line break inside a quoted cell does not split the row."""
+    reference, new = trees("add_data_periodic")
+    for root in (reference, new):
+        path = root / PERIODIC_CSV
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace('"GW level, steel tape"', '"GW level,\nsteel tape"'),
+            encoding="utf-8",
+        )
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 0
+    assert "cells, not" not in report
+
+
+def test_a_blank_column_is_found_beside_one_of_the_same_name(trees, capsys):
+    """Columns are tracked by position, so a repeated name cannot hide a blank one."""
+    reference, new = trees("add_data_discharge")
+
+    def rename(lines):
+        lines[2] = "Time,Daily values,Approval status,Approval status\n"
+        return lines
+
+    def blank_third(lines):
+        return [
+            *rename(lines)[:3],
+            *(re.sub(r",(Approved|Provisional),", ",,", line) for line in lines[3:]),
+        ]
+
+    _edit_lines(reference / DISCHARGE_CSV, rename)
+    _edit_lines(new / DISCHARGE_CSV, blank_third)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: column Approval status: blank on every shared" in report
+
+
+def test_a_bad_reference_row_fails(trees, capsys):
+    """Row lengths are checked on both sides, and a blank row is named by number."""
+    reference, new = trees("add_data_discharge")
+
+    def blank_row(lines):
+        lines.insert(4, "\n")
+        return lines
+
+    _edit_lines(reference / DISCHARGE_CSV, blank_row)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: reference row 2 (blank) has 0 cells, not 4" in report
 
 
 def test_a_sign_change_is_data(trees, capsys):
@@ -340,3 +443,23 @@ def test_regenerate_clears_each_folder_first(tmp_path, monkeypatch, capsys):
     assert not stale.exists()
     assert len(commands) == 6
     assert "EXIT add_data_discharge=0" in capsys.readouterr().out
+
+
+def test_regenerate_stops_when_a_folder_cannot_be_cleared(tmp_path, monkeypatch):
+    """A locked file must stop the run, not survive into the comparison."""
+    module = _load_regenerate()
+    for folder, _ in module.ROWS:
+        (tmp_path / folder).mkdir()
+
+    def locked(path, ignore_errors=False):
+        if not ignore_errors:  # as shutil.rmtree does
+            raise PermissionError(f"locked: {path}")
+
+    monkeypatch.setattr(module.shutil, "rmtree", locked)
+    def run(command, check):
+        pytest.fail("a command ran after its folder could not be cleared")
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+
+    with pytest.raises(PermissionError):
+        module.main([str(tmp_path)])

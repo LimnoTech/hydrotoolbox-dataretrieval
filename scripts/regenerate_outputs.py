@@ -5,9 +5,11 @@
 Runs this checkout's CLI (``python -m hydrotoolbox_dataretrieval`` with the
 interpreter running this script) once per row, into ``<out_root>/<folder>``,
 the folder names of ``dist/outputs``. Prints each command's exit code and
-exits 1 if any failed. ``out_root`` defaults to the git-ignored
-``examples/outputs/regenerated``: ``dist/outputs`` is refreshed only after
-Paul Duda signs off. About 15 requests to the Water Data API.
+exits 1 if any failed. Each ``<out_root>/<folder>`` is deleted before its
+command runs, so ``out_root`` set to ``dist/outputs`` replaces the committed
+reference. It defaults to the git-ignored ``examples/outputs/regenerated``:
+``dist/outputs`` is refreshed only after Paul Duda signs off. About 15
+requests to the Water Data API.
 """
 
 from __future__ import annotations
@@ -69,8 +71,10 @@ def main(argv=None):
     failed = 0
     for folder, arguments in ROWS:
         # A file left by an earlier run would otherwise survive into the
-        # comparison and hide a file this run failed to write.
-        shutil.rmtree(out_root / folder, ignore_errors=True)
+        # comparison and hide a file this run failed to write. A folder that
+        # cannot be cleared (a file locked on Windows) stops the run.
+        if (out_root / folder).exists():
+            shutil.rmtree(out_root / folder)
         command = [
             sys.executable,
             "-m",
