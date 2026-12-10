@@ -172,7 +172,9 @@ and the construction-date comparisons. Section names below are `probe.out`'s.
   that Task 3.4's list does not name.
 - Periodic body columns: write a fixed list, the reference's 16 in order,
   rather than every column the API sends. This also needs a test Task 3.4
-  does not name.
+  does not name. *Superseded on 2026-12-09 (ruling C63): keep v0.1.0's
+  passthrough and leave out only `sublocation_identifier`, giving v0.1.0's
+  21 columns; see "which baseline" below.*
 
 ## 2026-12-07
 
@@ -555,3 +557,35 @@ live test needed a change.
 So no format difference sends work back to Task 3.4, and the CHANGELOG's
 Breaking section gets nothing from the outputs. The `dist/outputs` refresh
 waits for Paul Duda's sign-off (spec B.2).
+
+## 2026-12-09: checklist capture and line endings
+
+**Checklist capture.** Every response in `docs/toolbox-test-checklist.md` came
+from `checklist_capture.py`, run once through this branch's CLI
+(`pixi run -e default cli`) between 02:26 and 02:28 UTC on 2026-12-10, with
+no API key in effect: nine requests and the `--debug` key-state check, about
+20 API requests. All exit codes were as expected (0 for the seven valid
+requests, 1 for the two invalid ones). `checklist_capture.json` holds each
+request's XML, exit code, stdout and stderr, and the record count and first
+and last rows of each written file, with the save folder replaced by
+`<SaveIn root>`. In the README's projected example region: 258 discharge,
+48 `gw_daily` and 365 `gw_periodic` stations. The add-data CSVs had 34,357,
+15,427 and 245 rows; the `gw_daily` series had gained a 2026-12-09 value
+since the regeneration ten minutes earlier.
+
+**Line endings.** The group-3 review led to a line-ending check in
+`scripts/compare_outputs.py`, which then reported a difference between
+`dist/outputs` and both v0.1.0 today and this branch. The CLI writes the two
+`#` header lines with LF and the column line and body with CRLF
+(`csv.writer`'s default line terminator, the file opened with
+`newline=""`), in v0.1.0 and on this branch alike: in `v0.1.0 today`'s
+`discharge_02225500.csv`, 34,358 of 34,360 lines end in CRLF. The committed
+`dist/outputs` CSVs have LF only, because `.gitattributes` sets
+`* text=auto`, which normalized them on commit (`git ls-files --eol` shows
+`i/lf`). So the repo's reference could not hold the exe's bytes.
+`.gitattributes` now sets `dist/outputs/** -text`, which changes no file
+today and keeps the CRLFs when the outputs are refreshed. Until then,
+`compare_outputs.py dist/outputs <new>` also reports `line endings differ`
+for each of the three CSVs: seven format differences where the
+regeneration above reported four. The comparison with v0.1.0 today is
+unchanged (0).

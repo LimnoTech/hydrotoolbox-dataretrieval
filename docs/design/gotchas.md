@@ -42,6 +42,10 @@ Each carries its provenance: *learned here*, or
 
 ## The exe and PyInstaller
 
+- **The CSVs mix line endings, and git would hide it.** The two `#` header
+  lines end in LF and the rest in CRLF (`csv.writer`'s default), as in v0.1.0.
+  `* text=auto` stored the committed `dist/outputs` CSVs with LF only, so
+  `.gitattributes` exempts `dist/outputs/**`. *Learned here, 2026-12-09.*
 - **The bundle is held at 250 MB zipped.** CI fails the build above it, and
   `test_the_win_64_build_is_lean` checks that win-64 locks OpenBLAS, not MKL.
   *Learned here.* [Why](decisions/2026-11-16-bundle-size.md)
@@ -59,7 +63,9 @@ Each carries its provenance: *learned here*, or
   PyInstaller logs `ERROR: Hidden import 'hydrotoolbox_dataretrieval._app_key'
   not found` but exits 0. The exe then reports `Water Data app key: none`
   under `xml-compat --debug`, and CI fails a `v*` tag build that says `none`.
-  *Learned here, 2026-12-09.*
+  A keyed local build leaves `_app_key.py` in `src/`, where the editable
+  install and `pixi run cli` then use it; `pixi run -e build write-app-key`
+  with the variable unset removes it. *Learned here, 2026-12-09.*
 - **On a PR run, the artifact's SHA is GitHub's merge commit**, not the branch
   head, and so is the `+g<sha>` in the exe's version. *Learned here.*
 
@@ -119,6 +125,15 @@ and 1.5, and recorded in that folder's `log.md` (2026-12-02 to 2026-12-09).
     column is in it. The service adds columns without notice: five more
     reached the body between 2026-05-27 and 2026-12-09.
     *Learned here, 2026-12-09.*
+- **Daily `value` is `float64` in 1.4; it was `int64` for discharge in 1.3.**
+  It reaches no output: v0.1.0 on 1.3 and this branch on 1.5 wrote
+  byte-identical CSVs on 2026-12-09, with `1740.0`-style values.
+  *Learned here, 2026-12-02.*
+- **Time-series metadata: `begin` and `end` are UTC, and four columns are
+  gone.** `begin_utc`, `end_utc`, `hydrologic_unit_code` and `state_name` are
+  dropped and `statistics_begin` is new. This reaches no output: the CSV
+  header reads six other metadata columns, and the HUC comes from monitoring
+  locations. *Learned here, 2026-12-02.*
 - **v0-shaped time-series metadata is refused.** v1 drops `begin_utc`, and a
   caller can still ask for v0 with
   `dataretrieval.configure(waterdata.WaterdataConfiguration(api_version="v0"))`.

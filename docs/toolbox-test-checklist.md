@@ -5,21 +5,27 @@ released. This round moves the CLI to dataretrieval 1.5, which reads the
 USGS Water Data API v1 instead of v0, and builds the exe with a Water Data app
 key in it, so Toolbox users need no key of their own.
 
-The files the exe writes should not change. Run on 2026-12-09, this build and
-v0.1.0 wrote byte-identical files for the six README commands. So the main
-thing to confirm is that the Toolbox still reads everything as before.
+The files the exe writes should not change. Run on the evening of 2026-12-09
+(US time), this build and v0.1.0's code wrote byte-identical files for the six
+README commands. v0.1.0's code ran on dataretrieval 1.3 and Python 3.12; the
+dataretrieval 1.1.2 that the v0.1.0 exe bundles gave the same files. So the
+main thing to confirm is that the Toolbox still reads everything as before.
 
-Every expected response below was captured on 2026-12-09 from this branch,
-with the save folder replaced by the `C:\HTDR-test\...` folder each request
-names. Record counts are what the service returned that day; new data can
-raise them.
+Every expected response below was captured from this branch between 02:26 and
+02:28 UTC on 2026-12-10 (the evening of 2026-12-09 in US time), with the save
+folder replaced by the `C:\HTDR-test\...` folder each request names
+([log](../examples/sandbox/dataretrieval_1_4/log.md), "checklist capture").
+Record counts are what the service returned then; new data can raise them,
+and a series can end later.
 
 ## Before you start
 
 1. Unzip the build and open a Command Prompt (`cmd`) in the folder that holds
-   `hydrotoolbox_dataretrieval.exe`.
+   `hydrotoolbox_dataretrieval.exe`. A build downloaded from a pull request's
+   GitHub Actions run has the exe at the top of the zip; a release zip has it
+   inside a `hydrotoolbox_dataretrieval` folder.
 
-2. Make the test folder: `mkdir C:\HTDR-test`.
+2. Make the test folder if it is missing: `mkdir C:\HTDR-test`.
 
 3. Check the version:
 
@@ -28,7 +34,10 @@ raise them.
    ```
 
    It prints the version alone, such as `0.2.0`. For a release it matches the
-   release name without the `v`.
+   release name without the `v`. A pull-request build prints a development
+   version ending in `+g` and a commit id, such as `0.1.1.dev12+g1a2b3c4`. That
+   commit is the one GitHub made to test merging the pull request, so it does
+   not match the newest commit on the pull request's branch.
 
 4. Check that the app key is in the build:
 
@@ -38,9 +47,9 @@ raise them.
 
    Among the debug lines is `[htdr-cli debug] Water Data app key: embedded`.
    A build without the key says `none`; report that, since a release must
-   carry it. The key itself is never printed. The last line is the error for
-   this deliberately broken request:
-   `<error>Invalid XML: unclosed token: line 1, column 0</error>`.
+   carry it. The key itself is never printed. The command also prints the
+   error for this deliberately broken request, which starts with
+   `<error>Invalid XML:`.
 
 ## 1. Station discovery
 
@@ -111,8 +120,8 @@ Expected response:
 <success><add_data type="CSV" subtype="discharge" stationid="02225500">C:\HTDR-test\add_discharge\discharge_02225500.csv</add_data></success>
 ```
 
-CSV: `discharge_02225500.csv`, 34,357 rows from `1903-06-24,1740.0,Approved,`
-to 2026-12-08.
+CSV: `discharge_02225500.csv`, 34,357 rows from `1903-06-24,1740.0,Approved,`,
+ending on 2026-12-08 or later.
 
 ### `gw_daily` (`GetNWISDailyGroundwater`)
 
@@ -127,7 +136,7 @@ Expected response:
 ```
 
 CSV: `gw_daily_324209082430201.csv`, 15,427 rows from
-`1980-09-25,129.73,Approved,` to 2026-12-09.
+`1980-09-25,129.73,Approved,`, ending on 2026-12-09 or later.
 
 ### `gw_periodic` (`GetNWISPeriodicGroundwater`)
 
@@ -198,8 +207,8 @@ regeneration"):
   `hydrotoolbox_dataretrieval` folder and `hydrotoolbox_dataretrieval.zip`. It
   was `hydrologic_toolbox_data_retrieval_cli.exe`.
 - **The app key.** Requests carry the key USGS issued for this exe, so they
-  count against the exe's own request limit, which USGS can raise on request,
-  rather than the limit for requests without a key.
+  count against that key's request limit rather than the lower limit for
+  requests without a key.
 - **Dates are read as UTC.** A request's start and end dates are read as UTC
   dates. dataretrieval 1.4 read them in the computer's own time zone. No
   Toolbox request sends a date range, so this reaches only direct `add-data`
@@ -207,7 +216,8 @@ regeneration"):
 
 Against the older sample outputs in `dist/outputs/` (2026-05-27), v0.1.0 and
 this build differ in the same ways: the quoted ID fields in the CSV header
-line (your June 2026 fix for station 04193500), the five newer columns in the
+line (the quoting fix made at the Toolbox team's request in June 2026, for
+station 04193500), the five newer columns in the
 periodic body, and a latitude the source now rounds (`32.077139`). Those
 sample outputs will be refreshed once you sign off.
 
