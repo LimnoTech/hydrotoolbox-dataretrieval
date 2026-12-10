@@ -458,7 +458,10 @@ station-discovery fixtures so that they join (`_fixture_frames`):
   fixture has 5 of each.
 - **Qualifying frames** (`bbox_field_measurements`,
   `bbox_ts_metadata_00060`): one row per selected site, plus one row for a
-  site that joins nothing, so the filter is exercised too.
+  site that is not a candidate. That row cannot show the join filtering
+  anything, because the join keeps candidates: the test that it drops an
+  unmeasured candidate adds one in the test itself (found by the Task 3.4
+  review).
 
 It also writes `dtypes.json`, each frame's dtypes as captured. The test
 loader restores them from there, and a test checks that it does. Typing
@@ -468,7 +471,10 @@ column is `str` in one frame and `object` (all null) in another.
 Committed: the 10 CSVs `tests/test_v1_outputs.py` reads, and `dtypes.json`
 whole. `bbox_locations_st`, `bbox_ts_metadata_00060` and
 `bbox_ts_metadata_all` are not read by any test and were not committed; a
-rerun writes them again.
+rerun writes them again, and `dtypes.json` keeps their entries. A rerun is
+not reproducible: the service reissues ids and adds rows, so the selected
+sites and values drift, and the tests' expected literals would need
+rechecking against a new v0.1.0 run.
 
 The expected `construction_date` values in the shapefile test come from
 `dist/outputs/create_new_project_periodic_bbox/periodic.shp`. Its record

@@ -59,7 +59,8 @@ _PERIODIC_CSV_EXCLUDED_COLUMNS = {
     "workflow_type",
     "geometry",
     "geometry_type",
-    # New in API v1 and not written by v0.1.0 (ruling C63).
+    # New in API v1. v0.1.0 never wrote it, and the Toolbox has not been
+    # asked whether it reads the body by column name or by position.
     "sublocation_identifier",
 }
 

@@ -320,11 +320,15 @@ def _build_periodic_csv_header_metadata(
 
 
 def _rebuild_field_measurement_time(frame):
-    """Return field measurements with ``time`` as v0 gave it (ruling C49).
+    """Return field measurements with ``time`` as v0 gave it.
 
     v1's ``time`` is the UTC date only, with the clock in ``time_of_day``
     (null when unknown). v0's ``time`` was that date and clock, or 12:00 UTC
-    when the clock was unknown; the rule held on every row probed.
+    when the clock was unknown; the rule held on every row probed: 245 at
+    the periodic station and 12,611 in the bbox
+    (examples/sandbox/dataretrieval_1_4/log.md). Every probed ``time_of_day``
+    was ``+00:00``; another offset would be converted to UTC and could move
+    the date, which no probed row tested.
     """
     if "time" not in frame.columns or "time_of_day" not in frame.columns:
         return frame

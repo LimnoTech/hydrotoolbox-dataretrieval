@@ -199,7 +199,9 @@ def _fixture_frames(frames):
         qualifying = frames[qualifying_label]
         ids = set(candidate["monitoring_location_id"])
         matched = qualifying[qualifying["monitoring_location_id"].isin(ids)]
-        # One row that joins nothing, so the filter is exercised too.
+        # One qualifying row for a site that is not a candidate (in the bbox,
+        # a surface site). It shows the frame is not pre-filtered; the test
+        # that the join drops a candidate adds its own unmatched candidate.
         unmatched = qualifying[~qualifying["monitoring_location_id"].isin(ids)]
         selected[candidate_label] = candidate
         selected[qualifying_label] = pd.concat(

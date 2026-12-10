@@ -6,9 +6,9 @@ in ``examples/sandbox/dataretrieval_1_4``). ``dtypes.json`` holds each frame's
 dtypes as captured, and the loader restores them.
 
 The contract baseline is v0.1.0 (tag 11dbb4a) run today, not ``dist/outputs``
-(ruling C61). The expected lines below are v0.1.0's, copied from
-``compare_ref_vs_v010.out`` and ``compare_v010_vs_branch.out`` in the same
-sandbox.
+(decided 2026-12-09; see the sandbox log.md). The expected lines below are
+v0.1.0's, copied from ``compare_ref_vs_v010.out`` and
+``compare_v010_vs_branch.out`` in the same sandbox.
 """
 
 from __future__ import annotations
@@ -198,7 +198,7 @@ def test_periodic_csv_header_matches_v010(fake_waterdata, tmp_path):
 
 
 def test_periodic_csv_body_columns_match_v010(fake_waterdata, tmp_path):
-    """C63: v0.1.0's 21 columns; v1's sublocation_identifier is left out."""
+    """v0.1.0's 21 columns: v1's new sublocation_identifier is left out."""
     path = _write_periodic(fake_waterdata, tmp_path)
 
     assert _lines(path)[2] == (
@@ -210,8 +210,24 @@ def test_periodic_csv_body_columns_match_v010(fake_waterdata, tmp_path):
     )
 
 
+def test_periodic_csv_body_drops_sublocation_identifier_with_values(
+    fake_waterdata, tmp_path
+):
+    """The column is dropped by name, not because the fixture's is all null."""
+    path = _write_periodic(fake_waterdata, tmp_path)
+    measurements = load_fixture("field_measurements_periodic")
+    measurements["sublocation_identifier"] = "Piezometer 2"
+    fake_waterdata.frames["get_field_measurements"] = measurements
+
+    get_usgs_timeseries(
+        "410947071344803", "gw_periodic", tmp_path, parameter_code="72019"
+    )
+
+    assert "Piezometer 2" not in path.read_text(encoding="utf-8")
+
+
 def test_periodic_csv_first_row_matches_v010(fake_waterdata, tmp_path):
-    """C49: v1's date and a null time_of_day give 12:00 UTC, as v0 did."""
+    """v1's date and a null time_of_day give 12:00 UTC, as v0 did."""
     path = _write_periodic(fake_waterdata, tmp_path)
 
     assert _lines(path)[3] == (
@@ -224,7 +240,7 @@ def test_periodic_csv_first_row_matches_v010(fake_waterdata, tmp_path):
 
 
 def test_periodic_csv_time_uses_time_of_day(fake_waterdata, tmp_path):
-    """C49: a known time of day replaces 12:00 (fixture row 2: 1990-08-27, 20:43)."""
+    """A known time of day replaces 12:00 (fixture row 2: 1990-08-27, 20:43)."""
     path = _write_periodic(fake_waterdata, tmp_path)
 
     second_row = next(csv.reader([_lines(path)[4]]))
@@ -311,14 +327,27 @@ def test_station_shapefile_construction_dates_match_reference(fake_waterdata, tm
 
 
 def test_station_shapefile_keeps_only_qualifying_sites(fake_waterdata, tmp_path):
-    """The fixture's one field-measurement row for a non-GW site joins nothing."""
-    written = _write_periodic_shapefile(fake_waterdata, tmp_path)
+    """A GW candidate with no field measurements is left out of the shapefile."""
+    _use(fake_waterdata, get_field_measurements="bbox_field_measurements")
+    candidates = load_fixture("bbox_locations_gw")
+    unmeasured = candidates.head(1).copy()
+    unmeasured["monitoring_location_id"] = "USGS-999999999999999"
+    unmeasured["monitoring_location_number"] = "999999999999999"
+    fake_waterdata.frames["get_monitoring_locations"] = pd.concat(
+        [candidates, unmeasured], ignore_index=True
+    )
 
-    assert len(written) == 20
+    run_create_new_project_section(BBOX, ["gw_periodic"], tmp_path)
+
+    written = shapefile.Reader(str(tmp_path / "periodic.shp"))
+    site_no = [f.name for f in written.fields[1:]].index("site_no")
+    sites = [record[site_no] for record in written.records()]
+    assert len(sites) == 20
+    assert "999999999999999" not in sites
 
 
 def test_xml_compat_debug_log_gets_warning_on_success(fake_waterdata, tmp_path, capsys):
-    """Task 3.3 Minor 3: a warning reaches --debug-log when the request succeeds."""
+    """A warning reaches --debug-log on success, not only on the v0 error path."""
     _use(
         fake_waterdata,
         get_daily="daily_discharge",
