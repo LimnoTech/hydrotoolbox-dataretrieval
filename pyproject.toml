@@ -164,7 +164,11 @@ pyinstaller = "*"
 # manifest changes, not when HEAD moves. Reinstalling just the project package makes
 # hatch-vcs re-read git, so the exe never embeds a stale version.
 refresh-version = "pixi reinstall --locked -e build hydrotoolbox-dataretrieval"
-build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version"], description = "Build the PyInstaller bundle for the OS it runs on (a Windows exe on Windows), after reinstalling the package so it reports the current git version" }
+# Writes src/hydrotoolbox_dataretrieval/_app_key.py (git-ignored) from WATERDATA_APP_KEY,
+# or removes it when the variable is unset, so every build is keyed or unkeyed by its
+# environment alone. Prints the state, never the key.
+write-app-key = { cmd = "python scripts/write_app_key.py", description = "Embed the Water Data app key from WATERDATA_APP_KEY in the next exe build, or remove it when unset" }
+build-exe = { cmd = "pyinstaller --noconfirm --clean hydrotoolbox_dataretrieval.spec", depends-on = ["refresh-version", "write-app-key"], description = "Build the PyInstaller bundle for the OS it runs on (a Windows exe on Windows), after reinstalling the package so it reports the current git version and embedding the app key if WATERDATA_APP_KEY is set" }
 
 [tool.pixi.environments]
 default = { features = ["core", "dev", "jupyter"], solve-group = "default" }

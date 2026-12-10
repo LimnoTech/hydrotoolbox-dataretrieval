@@ -191,7 +191,12 @@ jobs:
 
       - name: Build exe
         # build-exe depends on the refresh-version task, which rebuilds the
-        # source package first (see the Rebuild step in the test job).
+        # source package first (see the Rebuild step in the test job), and on
+        # write-app-key, which writes the git-ignored _app_key.py from this
+        # secret, or removes it when the secret is empty. A fork's PR gets no
+        # secrets, so it builds unkeyed. The task prints only the state.
+        env:
+          WATERDATA_APP_KEY: ${{ secrets.WATERDATA_APP_KEY }}
         run: pixi run -e build build-exe
 
       # Each check throws on failure. Native exit codes come from $LASTEXITCODE, which
@@ -213,6 +218,15 @@ jobs:
             $tagVersion = $env:GITHUB_REF_NAME.Substring(1)
             if (-not ($actual -ceq $tagVersion)) { throw "--version printed '$actual', the tag says '$tagVersion'" }
           }
+
+          # The key state, from the debug stream. A release must carry the key.
+          $debug = (& $exe xml-compat --debug --xml "<function" 2>&1 | Out-String)
+          $state = [regex]::Match($debug, 'Water Data app key: (embedded|none)').Groups[1].Value
+          if (-not $state) { throw "xml-compat --debug did not report the app key state" }
+          if ($env:GITHUB_REF -like "refs/tags/v*" -and $state -ne "embedded") {
+            throw "a release build must embed the Water Data app key; state is '$state'"
+          }
+          "Water Data app key: $state"
 
           $out = (& $exe xml-compat --xml "<function" | Out-String).Trim()
           if ($LASTEXITCODE -ne 1) { throw "xml-compat with a malformed request exited $LASTEXITCODE, expected 1" }

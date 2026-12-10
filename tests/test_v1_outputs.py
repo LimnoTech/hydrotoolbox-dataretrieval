@@ -1,9 +1,7 @@
 """v1 frames in, v0.1.0's output layout out: pinned with captured fixtures.
 
-The fixtures under ``fixtures/waterdata_v1/`` are what dataretrieval 1.5
-returned on 2026-12-09 for the CLI's own calls (``probe.py --save-fixtures``
-in ``examples/sandbox/dataretrieval_1_4``). ``dtypes.json`` holds each frame's
-dtypes as captured, and the loader restores them.
+The fixtures are dataretrieval 1.5's frames for the CLI's own calls; see
+``waterdata_v1_fixtures.py``.
 
 The contract baseline is v0.1.0 (tag 11dbb4a) run today, not ``dist/outputs``
 (decided 2026-12-09; see the sandbox log.md). The expected lines below are
@@ -13,23 +11,19 @@ v0.1.0's, copied from ``compare_ref_vs_v010.out`` and
 
 from __future__ import annotations
 
-import ast
 import csv
-import json
 from pathlib import Path
 
-import geopandas as gpd
 import pandas as pd
 import pytest
 import shapefile
+from waterdata_v1_fixtures import DTYPES, FIXTURES, load_fixture, use_fixtures
 
 from hydrotoolbox_dataretrieval import cli
 from hydrotoolbox_dataretrieval.station_discovery import run_create_new_project_section
 from hydrotoolbox_dataretrieval.timeseries import get_usgs_timeseries
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-FIXTURES = Path(__file__).resolve().parent / "fixtures" / "waterdata_v1"
-DTYPES = json.loads((FIXTURES / "dtypes.json").read_text(encoding="utf-8"))
 REFERENCE_PERIODIC_SHP = (
     PROJECT_ROOT
     / "dist"
@@ -42,52 +36,6 @@ UNPARSED_WARNING = (
     "1 value in column 'value' could not be parsed as numbers and were set to "
     "missing. To inspect the raw values, repeat the call with convert_type=False."
 )
-
-
-def _object_value(text):
-    """Restore an object-column cell: missing → None, list/dict repr → value."""
-    if pd.isna(text):
-        return None
-    if text.startswith(("[", "{")):
-        return ast.literal_eval(text)
-    return text
-
-
-def _restore(column, dtype):
-    """Convert one all-string column back to the dtype the probe recorded."""
-    if dtype == "geometry":
-        return gpd.GeoSeries.from_wkt(column, crs="EPSG:4326")
-    if dtype == "str":
-        return column.astype("str")
-    if dtype == "object":
-        return column.map(_object_value).astype(object)
-    if dtype == "datetime64[us]":
-        return pd.to_datetime(column).astype(dtype)
-    if dtype == "datetime64[us, UTC]":
-        return pd.to_datetime(column, utc=True).astype(dtype)
-    if dtype in {"float64", "int64"}:
-        return column.astype(dtype)
-    raise ValueError(f"no loader rule for dtype {dtype!r}")
-
-
-def load_fixture(label):
-    """Return one captured frame with the dtypes dataretrieval 1.5 gave it."""
-    raw = pd.read_csv(FIXTURES / f"{label}.csv", dtype=str)
-    frame = pd.DataFrame(
-        {
-            column: _restore(raw[column], dtype)
-            for column, dtype in DTYPES[label].items()
-        }
-    )
-    if "geometry" in frame.columns:
-        return gpd.GeoDataFrame(frame, geometry="geometry", crs="EPSG:4326")
-    return frame
-
-
-def _use(fake_waterdata, **labels):
-    """Make each named waterdata function return the named fixture frame."""
-    for function_name, label in labels.items():
-        fake_waterdata.frames[function_name] = load_fixture(label)
 
 
 def _lines(path):
@@ -114,7 +62,7 @@ def test_fixture_loader_restores_the_captured_dtypes(label):
 
 def test_discharge_csv_matches_v010(fake_waterdata, tmp_path):
     """Already byte-identical to v0.1.0 on this branch; pinned here."""
-    _use(
+    use_fixtures(
         fake_waterdata,
         get_daily="daily_discharge",
         get_time_series_metadata="ts_metadata_discharge",
@@ -140,7 +88,7 @@ def test_discharge_csv_matches_v010(fake_waterdata, tmp_path):
 
 def test_gw_daily_csv_matches_v010(fake_waterdata, tmp_path):
     """Already byte-identical to v0.1.0 on this branch; pinned here."""
-    _use(
+    use_fixtures(
         fake_waterdata,
         get_daily="daily_gw",
         get_time_series_metadata="ts_metadata_gw",
@@ -165,7 +113,7 @@ def test_gw_daily_csv_matches_v010(fake_waterdata, tmp_path):
 
 
 def _write_periodic(fake_waterdata, tmp_path):
-    _use(
+    use_fixtures(
         fake_waterdata,
         get_field_measurements="field_measurements_periodic",
         get_monitoring_locations="locations_gw_periodic",
@@ -275,7 +223,7 @@ def test_periodic_header_construction_date_precisions(
 
 
 def _write_periodic_shapefile(fake_waterdata, tmp_path):
-    _use(
+    use_fixtures(
         fake_waterdata,
         get_monitoring_locations="bbox_locations_gw",
         get_field_measurements="bbox_field_measurements",
@@ -328,7 +276,7 @@ def test_station_shapefile_construction_dates_match_reference(fake_waterdata, tm
 
 def test_station_shapefile_keeps_only_qualifying_sites(fake_waterdata, tmp_path):
     """A GW candidate with no field measurements is left out of the shapefile."""
-    _use(fake_waterdata, get_field_measurements="bbox_field_measurements")
+    use_fixtures(fake_waterdata, get_field_measurements="bbox_field_measurements")
     candidates = load_fixture("bbox_locations_gw")
     unmeasured = candidates.head(1).copy()
     unmeasured["monitoring_location_id"] = "USGS-999999999999999"
@@ -348,7 +296,7 @@ def test_station_shapefile_keeps_only_qualifying_sites(fake_waterdata, tmp_path)
 
 def test_xml_compat_debug_log_gets_warning_on_success(fake_waterdata, tmp_path, capsys):
     """A warning reaches --debug-log on success, not only on the v0 error path."""
-    _use(
+    use_fixtures(
         fake_waterdata,
         get_daily="daily_discharge",
         get_time_series_metadata="ts_metadata_discharge",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 
+import dataretrieval.configuration
 import pandas as pd
 import pytest
 
@@ -22,12 +23,15 @@ class FakeWaterdata:
 
     ``frames`` maps a function name to the frame it returns; ``warns`` maps a
     function name to warning messages it emits (as ``UserWarning``) before
-    returning. ``calls`` records ``(function name, kwargs)`` in call order.
+    returning. ``calls`` records ``(function name, kwargs)`` in call order, and
+    ``keys`` records ``(function name, API key in effect)`` at each call: the
+    key dataretrieval's own request headers would carry.
     """
 
     frames: dict[str, pd.DataFrame] = field(default_factory=dict)
     warns: dict[str, list[str]] = field(default_factory=dict)
     calls: list[tuple[str, dict]] = field(default_factory=list)
+    keys: list[tuple[str, str | None]] = field(default_factory=list)
 
     def function(self, name):
         """Return a fake for waterdata.<name> that records, warns and returns."""
@@ -37,6 +41,7 @@ class FakeWaterdata:
             if unknown:
                 raise KeyError(f"not a faked waterdata function: {sorted(unknown)}")
             self.calls.append((name, kwargs))
+            self.keys.append((name, dataretrieval.configuration.api_key()))
             for message in self.warns.get(name, []):
                 warnings.warn(message, UserWarning, stacklevel=2)
             return self.frames.get(name, pd.DataFrame()).copy(), {}

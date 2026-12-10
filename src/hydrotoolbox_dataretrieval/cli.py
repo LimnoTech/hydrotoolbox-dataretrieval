@@ -9,7 +9,7 @@ import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 
-from hydrotoolbox_dataretrieval import __version__
+from hydrotoolbox_dataretrieval import __version__, app_key
 from hydrotoolbox_dataretrieval.config import DEMO_CONFIG
 from hydrotoolbox_dataretrieval.exports import format_artifact_messages
 from hydrotoolbox_dataretrieval.station_discovery import (
@@ -210,6 +210,9 @@ def _run_xml_compat(args, argv):
     """Answer one Toolbox XML request on stdout; exit 1 on an <error>."""
     debug_logger = _build_xml_debug_logger(args)
     _log_process_context(debug_logger, argv)
+    if debug_logger is not None:
+        state = app_key.app_key_state(app_key.embedded_app_key())
+        debug_logger(f"Water Data app key: {state}")
     try:
         if debug_logger is not None:
             response = handle_xml_request(args.xml, debug_logger=debug_logger)
