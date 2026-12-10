@@ -1,7 +1,7 @@
 """The output comparator: format differences fail, data differences are reported.
 
-The script lives in ``examples/sandbox/dataretrieval_1_4/`` and is imported by
-path. Its inputs here are copies of ``dist/outputs`` folders, edited.
+``scripts/compare_outputs.py``, imported by path. Its inputs here are copies
+of ``dist/outputs`` folders, edited.
 """
 
 from __future__ import annotations
@@ -14,9 +14,7 @@ import pytest
 import shapefile
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = (
-    PROJECT_ROOT / "examples" / "sandbox" / "dataretrieval_1_4" / "compare_outputs.py"
-)
+SCRIPT = PROJECT_ROOT / "scripts" / "compare_outputs.py"
 OUTPUTS = PROJECT_ROOT / "dist" / "outputs"
 DISCHARGE_CSV = "add_data_discharge/discharge_02225500.csv"
 PERIODIC_CSV = "add_data_periodic/gw_periodic_410947071344803.csv"

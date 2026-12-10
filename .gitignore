@@ -234,5 +234,3 @@ src/hydrotoolbox_dataretrieval/_version.py
 src/hydrotoolbox_dataretrieval/_app_key.py
 /.agent-workspace/
 examples/outputs/
-# Task 3.6's regenerated outputs: committed only after the Toolbox sign-off.
-examples/sandbox/dataretrieval_1_4/regenerated/

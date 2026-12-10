@@ -484,11 +484,14 @@ values are identical to v0.1.0's today (above): `19660412` → `1966-04-12`,
 
 ## 2026-12-09 regeneration
 
-Task 3.6. Two scripts, both in this folder:
+Task 3.6. Two scripts, in `scripts/` because a test imports the comparator
+and both serve every later regeneration (first written in this folder, moved
+the same day):
 
 - `regenerate_outputs.py [out_root]` runs the six README Commands-table rows
-  through `python -m hydrotoolbox_dataretrieval`, into `regenerated/` by
-  default (git-ignored).
+  through `python -m hydrotoolbox_dataretrieval`, into the git-ignored
+  `examples/outputs/regenerated/` by default. This run wrote to this folder's
+  `regenerated/`, since deleted.
 - `compare_outputs.py <reference_root> <new_root>` applies the contract rule
   and exits 1 on a format difference. Its docstring gives the rule. Body rows
   are matched by date, and a value whose shape changes on a shared date
@@ -542,7 +545,9 @@ reference is v0.1.0's own behaviour or a change at the source, as the
     `32.07713889` → `32.077139`, the latitude change at the source.
 
 The reports are `regeneration_v010_vs_branch.out` and
-`regeneration_ref_vs_branch.out`; each ends with its exit code.
+`regeneration_ref_vs_branch.out`; each ends with its exit code. They were
+written before the comparator's `shared dates` line was renamed
+`shared rows`, the same count.
 
 `pixi run test-live` (11 tests, against v1, no key): 11 passed, exit 0. No
 live test needed a change.

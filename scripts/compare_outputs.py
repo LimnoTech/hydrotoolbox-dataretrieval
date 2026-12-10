@@ -46,10 +46,12 @@ class Report:
         self.format_differences = 0
 
     def format(self, message):
+        """Record a format difference: the run will exit 1."""
         self.format_differences += 1
         self.lines.append(f"FORMAT {message}")
 
     def note(self, message):
+        """Record information that is not a failure."""
         self.lines.append(f"       {message}")
 
 
@@ -88,14 +90,9 @@ def _keyed_rows(rows):
     return keyed
 
 
-def compare_csv(rel, reference, new, report):
-    ref_header, ref_columns, ref_rows = _split_csv(reference)
-    new_header, new_columns, new_rows = _split_csv(new)
-
+def _compare_header(rel, ref_header, new_header, report):
     if len(ref_header) != len(new_header):
-        report.format(
-            f"{rel}: header lines: {len(ref_header)} -> {len(new_header)}"
-        )
+        report.format(f"{rel}: header lines: {len(ref_header)} -> {len(new_header)}")
     for number, (ref_line, new_line) in enumerate(
         zip(ref_header, new_header, strict=False), start=1
     ):
@@ -103,6 +100,33 @@ def compare_csv(rel, reference, new, report):
             report.format(f"{rel}: header line {number} differs")
             report.note(f"  reference: {ref_line}")
             report.note(f"  new:       {new_line}")
+
+
+def _compare_row(rel, date, names, ref_row, new_row, report, reported_columns):
+    """Compare one shared row; return True if a value changed without its shape."""
+    value_changed = False
+    for index, name in enumerate(names):
+        ref_cell = ref_row[index] if index < len(ref_row) else ""
+        new_cell = new_row[index] if index < len(new_row) else ""
+        if ref_cell == new_cell:
+            continue
+        if ref_cell and new_cell and shape(ref_cell) != shape(new_cell):
+            if name not in reported_columns:
+                reported_columns.add(name)
+                report.format(
+                    f"{rel}: column {name}: format differs on {date}: "
+                    f"'{shape(ref_cell)}' -> '{shape(new_cell)}'"
+                )
+        else:
+            value_changed = True
+    return value_changed
+
+
+def compare_csv(rel, reference, new, report):
+    """Compare one CSV: header and column lines exactly, rows by date."""
+    ref_header, ref_columns, ref_rows = _split_csv(reference)
+    new_header, new_columns, new_rows = _split_csv(new)
+    _compare_header(rel, ref_header, new_header, report)
 
     report.note(f"{rel}: records: {len(ref_rows)} -> {len(new_rows)}")
     if ref_columns != new_columns:
@@ -115,30 +139,15 @@ def compare_csv(rel, reference, new, report):
     ref_keyed, new_keyed = _keyed_rows(ref_rows), _keyed_rows(new_rows)
     shared = [key for key in ref_keyed if key in new_keyed]
     reported_columns = set()
-    rows_with_value_changes = 0
-    for key in shared:
-        ref_row, new_row = ref_keyed[key], new_keyed[key]
-        value_changed = False
-        for index, name in enumerate(names):
-            ref_cell = ref_row[index] if index < len(ref_row) else ""
-            new_cell = new_row[index] if index < len(new_row) else ""
-            if ref_cell == new_cell:
-                continue
-            if ref_cell and new_cell and shape(ref_cell) != shape(new_cell):
-                if name not in reported_columns:
-                    reported_columns.add(name)
-                    report.format(
-                        f"{rel}: column {name}: format differs on {key[0]}: "
-                        f"'{shape(ref_cell)}' -> '{shape(new_cell)}'"
-                    )
-            else:
-                value_changed = True
-        rows_with_value_changes += value_changed
-    report.note(f"{rel}: shared dates: {len(shared)}")
-    if rows_with_value_changes:
-        report.note(
-            f"{rel}: values differ on {rows_with_value_changes} shared row(s)"
+    rows_with_value_changes = sum(
+        _compare_row(
+            rel, key[0], names, ref_keyed[key], new_keyed[key], report, reported_columns
         )
+        for key in shared
+    )
+    report.note(f"{rel}: shared rows: {len(shared)}")
+    if rows_with_value_changes:
+        report.note(f"{rel}: values differ on {rows_with_value_changes} shared row(s)")
 
 
 def _field_text(field):
@@ -148,6 +157,7 @@ def _field_text(field):
 
 
 def compare_shapefile(rel, reference, new, report):
+    """Compare one shapefile: geometry type and fields exactly, records by site."""
     ref_reader = shapefile.Reader(str(reference))
     new_reader = shapefile.Reader(str(new))
     with ref_reader, new_reader:
@@ -182,6 +192,7 @@ def compare_shapefile(rel, reference, new, report):
 
 
 def compare_trees(reference_root, new_root, report):
+    """Compare every file in the two trees, by suffix."""
     ref_files, new_files = _files(reference_root), _files(new_root)
     for rel in sorted(ref_files - new_files):
         report.format(f"missing in new: {rel}")
