@@ -1,0 +1,16 @@
+       add_data_daily/gw_daily_324209082430201.csv: records: 15427 -> 15427
+       add_data_daily/gw_daily_324209082430201.csv: shared dates: 15427
+       add_data_discharge/discharge_02225500.csv: records: 34357 -> 34357
+       add_data_discharge/discharge_02225500.csv: shared dates: 34357
+       add_data_periodic/gw_periodic_410947071344803.csv: records: 245 -> 245
+       add_data_periodic/gw_periodic_410947071344803.csv: shared dates: 245
+       create_new_project_discharge/discharge.shp: records: 58 -> 58
+       create_new_project_discharge/discharge.shp: shared sites: 58
+       create_new_project_multi/daily.shp: records: 4 -> 4
+       create_new_project_multi/daily.shp: shared sites: 4
+       create_new_project_multi/discharge.shp: records: 58 -> 58
+       create_new_project_multi/discharge.shp: shared sites: 58
+       create_new_project_periodic_bbox/periodic.shp: records: 168 -> 168
+       create_new_project_periodic_bbox/periodic.shp: shared sites: 168
+format differences: 0
+EXIT=0

@@ -1,88 +1,221 @@
-"""Compare one output set against another: CSV headers/body and DBF schema/records.
+"""Compare two output trees under the contract rule; exit 1 on a format difference.
 
-Usage: python compare_outputs.py <dirA> <dirB> <labelA> <labelB>
+    python compare_outputs.py <reference_root> <new_root>
+
+Format differences fail; they are the Toolbox contract:
+
+- the set of file names;
+- CSV header lines, the column-name line, and the *shape* of each value on a
+  date present in both files (digit runs read as ``9``, letter runs as ``a``,
+  so ``1989-10-25T12:00:00+00:00`` is ``9-9-9a9:9:9+9:9``);
+- shapefile geometry type, and field names, types, widths and decimals;
+- ``.prj`` and ``.cpg`` text.
+
+Data differences are reported, never failed: record counts, and values that
+changed on a shared date (or a shared ``site_no`` in a shapefile) without
+changing shape, as when the source revises a value or an approval status. A
+blank cell on one side is data, not format.
+
+Body rows are matched by date (the first 10 characters of the first column,
+numbered within a date), not by the whole time value, so a change of time
+format on a shared date is caught as format instead of passing as new rows.
 """
 
+from __future__ import annotations
+
+import argparse
+import csv
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import shapefile
 
-A, B, LA, LB = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+# Compared through the .shp reader (which opens the .dbf and .shx with it).
+_SHAPEFILE_PARTS = {".dbf", ".shx"}
+_TEXT_SUFFIXES = {".prj", ".cpg"}
+_IGNORED_NAMES = {".DS_Store"}
 
 
-def csv_parts(path):
+class Report:
+    """Collects report lines and counts the format differences among them."""
+
+    def __init__(self):
+        self.lines = []
+        self.format_differences = 0
+
+    def format(self, message):
+        self.format_differences += 1
+        self.lines.append(f"FORMAT {message}")
+
+    def note(self, message):
+        self.lines.append(f"       {message}")
+
+
+def shape(text):
+    """Return the format of one CSV cell: digit runs → 9, letter runs → a."""
+    if text.startswith("["):
+        return "[list]"
+    return re.sub(r"[0-9]+", "9", re.sub(r"[A-Za-z]+", "a", text))
+
+
+def _files(root):
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path.name not in _IGNORED_NAMES
+    }
+
+
+def _split_csv(path):
     lines = path.read_text(encoding="utf-8").splitlines()
-    header = [ln for ln in lines if ln.startswith("#")]
-    rest = [ln for ln in lines if not ln.startswith("#")]
-    return header, rest[0] if rest else "", rest[1:]
+    header = []
+    while lines and lines[0].startswith("#"):
+        header.append(lines.pop(0))
+    columns = lines.pop(0) if lines else ""
+    return header, columns, list(csv.reader(lines))
 
 
-def compare_csv(rel):
-    ha, ca, ba = csv_parts(A / rel)
-    hb, cb, bb = csv_parts(B / rel)
-    print(f"### {rel}")
-    print(f"header lines {LA}={len(ha)} {LB}={len(hb)}")
-    for i, (x, y) in enumerate(zip(ha, hb)):
-        if x != y:
-            print(f"  header[{i}] {LA}: {x}\n  header[{i}] {LB}: {y}")
-    for extra, lab in ((ha[len(hb):], LA), (hb[len(ha):], LB)):
-        for x in extra:
-            print(f"  header only {lab}: {x}")
-    if ca != cb:
-        print(f"  columns {LA}: {ca}\n  columns {LB}: {cb}")
-    else:
-        print(f"  columns same: {ca}")
-    print(f"body rows {LA}={len(ba)} {LB}={len(bb)}")
-    sa, sb = set(ba), set(bb)
-    print(f"  rows only in {LA}={len(sa - sb)} only in {LB}={len(sb - sa)}")
-    if ca == cb:
-        for x, y in zip(ba, bb):
-            if x != y:
-                print(f"  first differing row\n    {LA}: {x}\n    {LB}: {y}")
-                break
-    print(f"  first row {LA}: {ba[0] if ba else ''}")
-    print(f"  first row {LB}: {bb[0] if bb else ''}")
-    print(f"  last row  {LA}: {ba[-1] if ba else ''}")
-    print(f"  last row  {LB}: {bb[-1] if bb else ''}")
+def _keyed_rows(rows):
+    """Return {(date, n): row}: the n-th row on each date, by first column."""
+    seen = Counter()
+    keyed = {}
+    for row in rows:
+        date = row[0][:10] if row else ""
+        keyed[(date, seen[date])] = row
+        seen[date] += 1
+    return keyed
 
 
-def compare_dbf(rel):
-    ra, rb = shapefile.Reader(str(A / rel)), shapefile.Reader(str(B / rel))
-    fa, fb = ra.fields[1:], rb.fields[1:]
-    print(f"### {rel}")
-    if [tuple(f) for f in fa] != [tuple(f) for f in fb]:
-        print(f"  fields {LA}: {[tuple(f) for f in fa]}")
-        print(f"  fields {LB}: {[tuple(f) for f in fb]}")
-    else:
-        print(f"  fields same ({len(fa)})")
-    recs_a, recs_b = ra.records(), rb.records()
-    print(f"  records {LA}={len(recs_a)} {LB}={len(recs_b)}")
-    names = [f[0] for f in fa]
-    if [f[0] for f in fa] == [f[0] for f in fb]:
-        diffs = {}
-        for x, y in zip(recs_a, recs_b):
-            for n, vx, vy in zip(names, list(x), list(y)):
-                if vx != vy:
-                    diffs.setdefault(n, []).append((vx, vy))
-        for n, pairs in diffs.items():
-            print(f"  field {n}: {len(pairs)} records differ, e.g. {pairs[:3]}")
-        if not diffs:
-            print("  record values identical")
-    ga = [s.points for s in ra.shapes()]
-    gb = [s.points for s in rb.shapes()]
-    nd = sum(1 for x, y in zip(ga, gb) if x != y)
-    print(f"  geometries differing: {nd}")
-    if nd:
-        x, y = next((x, y) for x, y in zip(ga, gb) if x != y)
-        print(f"    e.g. {LA}={x} {LB}={y}")
+def compare_csv(rel, reference, new, report):
+    ref_header, ref_columns, ref_rows = _split_csv(reference)
+    new_header, new_columns, new_rows = _split_csv(new)
+
+    if len(ref_header) != len(new_header):
+        report.format(
+            f"{rel}: header lines: {len(ref_header)} -> {len(new_header)}"
+        )
+    for number, (ref_line, new_line) in enumerate(
+        zip(ref_header, new_header, strict=False), start=1
+    ):
+        if ref_line != new_line:
+            report.format(f"{rel}: header line {number} differs")
+            report.note(f"  reference: {ref_line}")
+            report.note(f"  new:       {new_line}")
+
+    report.note(f"{rel}: records: {len(ref_rows)} -> {len(new_rows)}")
+    if ref_columns != new_columns:
+        report.format(f"{rel}: column names differ")
+        report.note(f"  reference: {ref_columns}")
+        report.note(f"  new:       {new_columns}")
+        return
+
+    names = next(csv.reader([ref_columns]))
+    ref_keyed, new_keyed = _keyed_rows(ref_rows), _keyed_rows(new_rows)
+    shared = [key for key in ref_keyed if key in new_keyed]
+    reported_columns = set()
+    rows_with_value_changes = 0
+    for key in shared:
+        ref_row, new_row = ref_keyed[key], new_keyed[key]
+        value_changed = False
+        for index, name in enumerate(names):
+            ref_cell = ref_row[index] if index < len(ref_row) else ""
+            new_cell = new_row[index] if index < len(new_row) else ""
+            if ref_cell == new_cell:
+                continue
+            if ref_cell and new_cell and shape(ref_cell) != shape(new_cell):
+                if name not in reported_columns:
+                    reported_columns.add(name)
+                    report.format(
+                        f"{rel}: column {name}: format differs on {key[0]}: "
+                        f"'{shape(ref_cell)}' -> '{shape(new_cell)}'"
+                    )
+            else:
+                value_changed = True
+        rows_with_value_changes += value_changed
+    report.note(f"{rel}: shared dates: {len(shared)}")
+    if rows_with_value_changes:
+        report.note(
+            f"{rel}: values differ on {rows_with_value_changes} shared row(s)"
+        )
 
 
-for p in sorted(A.rglob("*")):
-    rel = p.relative_to(A)
-    if not p.is_file() or not (B / rel).exists() or (p.read_bytes() == (B / rel).read_bytes()):
-        continue
-    if p.suffix == ".csv":
-        compare_csv(rel)
-    elif p.suffix == ".dbf":
-        compare_dbf(rel.with_suffix(".shp"))
+def _field_text(field):
+    # pyshp gives the type as a FieldType enum or a one-letter string.
+    field_type = getattr(field.field_type, "name", field.field_type)
+    return f"{field.name} {field_type} {field.size}"
+
+
+def compare_shapefile(rel, reference, new, report):
+    ref_reader = shapefile.Reader(str(reference))
+    new_reader = shapefile.Reader(str(new))
+    with ref_reader, new_reader:
+        if ref_reader.shapeType != new_reader.shapeType:
+            report.format(
+                f"{rel}: geometry type: {ref_reader.shapeTypeName} -> "
+                f"{new_reader.shapeTypeName}"
+            )
+        ref_fields, new_fields = ref_reader.fields[1:], new_reader.fields[1:]
+        changed = [
+            f"{_field_text(a)} -> {_field_text(b)}"
+            for a, b in zip(ref_fields, new_fields, strict=False)
+            if (a.name, a.field_type, a.size, a.decimal)
+            != (b.name, b.field_type, b.size, b.decimal)
+        ]
+        if len(ref_fields) != len(new_fields):
+            changed.append(f"{len(ref_fields)} fields -> {len(new_fields)} fields")
+        if changed:
+            report.format(f"{rel}: fields differ: {'; '.join(changed)}")
+
+        ref_records, new_records = ref_reader.records(), new_reader.records()
+        report.note(f"{rel}: records: {len(ref_records)} -> {len(new_records)}")
+        if changed or "site_no" not in [f.name for f in ref_fields]:
+            return
+        ref_by_site = {record["site_no"]: list(record) for record in ref_records}
+        new_by_site = {record["site_no"]: list(record) for record in new_records}
+        shared = [site for site in ref_by_site if site in new_by_site]
+        differing = sum(ref_by_site[s] != new_by_site[s] for s in shared)
+        report.note(f"{rel}: shared sites: {len(shared)}")
+        if differing:
+            report.note(f"{rel}: values differ on {differing} shared site(s)")
+
+
+def compare_trees(reference_root, new_root, report):
+    ref_files, new_files = _files(reference_root), _files(new_root)
+    for rel in sorted(ref_files - new_files):
+        report.format(f"missing in new: {rel}")
+    for rel in sorted(new_files - ref_files):
+        report.format(f"only in new: {rel}")
+
+    for rel in sorted(ref_files & new_files):
+        reference, new = reference_root / rel, new_root / rel
+        suffix = reference.suffix.lower()
+        if suffix == ".csv":
+            compare_csv(rel, reference, new, report)
+        elif suffix == ".shp":
+            compare_shapefile(rel, reference, new, report)
+        elif suffix in _TEXT_SUFFIXES:
+            if reference.read_bytes() != new.read_bytes():
+                report.format(f"{rel}: text differs")
+        elif suffix not in _SHAPEFILE_PARTS:
+            report.note(f"{rel}: not compared")
+
+
+def main(argv=None):
+    """Print the report; return 1 if any format difference was found, else 0."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("reference_root", type=Path)
+    parser.add_argument("new_root", type=Path)
+    args = parser.parse_args(argv)
+
+    report = Report()
+    compare_trees(args.reference_root, args.new_root, report)
+    for line in report.lines:
+        print(line)
+    print(f"format differences: {report.format_differences}")
+    return 1 if report.format_differences else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

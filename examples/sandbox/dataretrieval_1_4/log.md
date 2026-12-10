@@ -298,7 +298,8 @@ That resolved dataretrieval 1.3.0, pandas 3.1.1, geopandas 1.2.0, pyshp
 `run_six.sh <outdir> <launcher...>` runs the six commands. The branch's
 launcher was `pixi run -e default hydrotoolbox-dataretrieval`. All twelve
 commands exited 0. The branch wrote nothing to stderr beyond its progress
-lines. `compare_outputs.py` compares two sets, run with
+lines. `compare_outputs.py` (renamed `describe_differences.py` on 2026-12-09,
+when Task 3.6's comparator took the name) compares two sets, run with
 `pixi run -e default python -I compare_outputs.py <a> <b> <label-a> <label-b>`;
 its outputs are `compare_ref_vs_v010.out` and `compare_v010_vs_branch.out`.
 
@@ -480,3 +481,72 @@ The expected `construction_date` values in the shapefile test come from
 `dist/outputs/create_new_project_periodic_bbox/periodic.shp`. Its record
 values are identical to v0.1.0's today (above): `19660412` → `1966-04-12`,
 `1969` → `1969-01-01`, `197411` → blank, missing → blank.
+
+## 2026-12-09 regeneration
+
+Task 3.6. Two scripts, both in this folder:
+
+- `regenerate_outputs.py [out_root]` runs the six README Commands-table rows
+  through `python -m hydrotoolbox_dataretrieval`, into `regenerated/` by
+  default (git-ignored).
+- `compare_outputs.py <reference_root> <new_root>` applies the contract rule
+  and exits 1 on a format difference. Its docstring gives the rule. Body rows
+  are matched by date, and a value whose shape changes on a shared date
+  (digit runs as `9`, letter runs as `a`) counts as format. So a change like
+  the periodic `time` one Task 3.4 fixed (`9-9-9a9:9:9+9:9` → `9-9-9`) fails
+  instead of passing as 245 new rows. `tests/test_compare_outputs.py` covers
+  it. The earlier free-form script is now `describe_differences.py`.
+
+Three sets were compared, as ruling C61 planned. All runs were made between
+02:16 and 02:18 UTC on 2026-12-10, with no API key in effect:
+
+- **This branch** (`9cf25e2`, dataretrieval 1.5.0 from the lock):
+  `regenerate_outputs.py`. All six rows exited 0.
+- **v0.1.0 today**: a temporary detached worktree at `11dbb4a` (since
+  removed), `run_six.sh` with the `pixi exec` launcher above
+  (dataretrieval 1.3). All six rows exited 0.
+- **`dist/outputs/`**, the 2026-05-27 reference.
+
+Results:
+
+| Reference → new | Format differences | Exit |
+| --- | --- | --- |
+| v0.1.0 today → branch | 0 | 0 |
+| `dist/outputs` → branch | 4 | 1 |
+| `dist/outputs` → v0.1.0 today | 4 | 1 |
+
+**v0.1.0 today against this branch:** all 23 files are byte-identical
+(`cmp`, file by file), so the four differences found on 2026-12-09 are gone.
+The comparator reports no value differences either. Records: 34,357
+(discharge), 15,427 (daily), 245 (periodic); 58, 58, 4 and 168 shapefile
+records.
+
+**`dist/outputs` against this branch:** the report is line for line the
+same as `dist/outputs` against v0.1.0 today. So every difference from the
+reference is v0.1.0's own behaviour or a change at the source, as the
+2026-12-09 sections above found. None is new in this round:
+
+- **Format, v0.1.0's behaviour:** header line 2 of all three CSVs, because of
+  the header quoting from 986246e. The discharge line also carries the source
+  latitude change below. The periodic CSV has 21 body columns where the
+  reference has 16: the service added `reading_type`, `year`, `month`, `day`
+  and `time_of_day`, and v0.1.0 passes them through.
+- **Data, changed at source:**
+  - More records, because today's series run to 2026-12-08:
+    discharge 34,133 → 34,357, daily 15,202 → 15,427.
+  - The daily CSV has 107 shared dates, 2026-01-12 to 2026-04-28, where only
+    the approval status changed (`Provisional` → `Approved`).
+  - The discharge CSV has 8 shared dates, 2026-02-05 to 2026-04-28, with a
+    revised value, one of which also has a revised qualifier.
+  - In both discharge shapefiles, one site (02225500) has `dec_lat_va`
+    `32.07713889` → `32.077139`, the latitude change at the source.
+
+The reports are `regeneration_v010_vs_branch.out` and
+`regeneration_ref_vs_branch.out`; each ends with its exit code.
+
+`pixi run test-live` (11 tests, against v1, no key): 11 passed, exit 0. No
+live test needed a change.
+
+So no format difference sends work back to Task 3.4, and the CHANGELOG's
+Breaking section gets nothing from the outputs. The `dist/outputs` refresh
+waits for Paul Duda's sign-off (spec B.2).
