@@ -2,3 +2,7 @@
 * text=auto
 # SCM syntax highlighting & preventing 3-way merges
 pixi.lock merge=binary linguist-language=YAML linguist-generated=true -diff
+# The reference outputs keep the exact bytes the exe writes. Its CSVs end the
+# two header lines with LF and the rest with CRLF (csv.writer's default), and
+# text=auto would store them with LF only. Refreshed copies keep their CRLFs.
+dist/outputs/** -text

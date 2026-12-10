@@ -12,6 +12,7 @@ Paul Duda signs off. About 15 requests to the Water Data API.
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -67,6 +68,9 @@ def main(argv=None):
     out_root = Path(args[0]) if args else DEFAULT_OUT_ROOT
     failed = 0
     for folder, arguments in ROWS:
+        # A file left by an earlier run would otherwise survive into the
+        # comparison and hide a file this run failed to write.
+        shutil.rmtree(out_root / folder, ignore_errors=True)
         command = [
             sys.executable,
             "-m",

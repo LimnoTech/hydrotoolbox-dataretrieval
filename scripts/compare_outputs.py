@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import re
 import sys
 from collections import Counter
@@ -56,9 +57,14 @@ class Report:
 
 
 def shape(text):
-    """Return the format of one CSV cell: digit runs → 9, letter runs → a."""
+    """Return the format of one CSV cell: digit runs → 9, letter runs → a.
+
+    A number's sign is data, not format, so ``-1740.0`` and ``1740.0`` match.
+    """
     if text.startswith("["):
         return "[list]"
+    if re.fullmatch(r"-[0-9]+(\.[0-9]+)?", text):
+        text = text[1:]
     return re.sub(r"[0-9]+", "9", re.sub(r"[A-Za-z]+", "a", text))
 
 
@@ -76,7 +82,8 @@ def _split_csv(path):
     while lines and lines[0].startswith("#"):
         header.append(lines.pop(0))
     columns = lines.pop(0) if lines else ""
-    return header, columns, list(csv.reader(lines))
+    # Through a file-like object, so a quoted cell may hold a line break.
+    return header, columns, list(csv.reader(io.StringIO("\n".join(lines))))
 
 
 def _keyed_rows(rows):
@@ -102,17 +109,26 @@ def _compare_header(rel, ref_header, new_header, report):
             report.note(f"  new:       {new_line}")
 
 
-def _compare_row(rel, date, names, ref_row, new_row, report, reported_columns):
-    """Compare one shared row; return True if a value changed without its shape."""
+def _compare_row(rel, date, names, rows, report, reported, filled):
+    """Compare one shared row; return True if a value changed without its shape.
+
+    ``reported`` holds the columns already reported as format differences;
+    ``filled`` gathers ``(side, column)`` for every non-blank cell.
+    """
+    ref_row, new_row = rows
     value_changed = False
     for index, name in enumerate(names):
         ref_cell = ref_row[index] if index < len(ref_row) else ""
         new_cell = new_row[index] if index < len(new_row) else ""
+        if ref_cell:
+            filled.add(("reference", name))
+        if new_cell:
+            filled.add(("new", name))
         if ref_cell == new_cell:
             continue
         if ref_cell and new_cell and shape(ref_cell) != shape(new_cell):
-            if name not in reported_columns:
-                reported_columns.add(name)
+            if name not in reported:
+                reported.add(name)
                 report.format(
                     f"{rel}: column {name}: format differs on {date}: "
                     f"'{shape(ref_cell)}' -> '{shape(new_cell)}'"
@@ -122,8 +138,30 @@ def _compare_row(rel, date, names, ref_row, new_row, report, reported_columns):
     return value_changed
 
 
+def _blank_columns(rel, names, filled, what, report):
+    """Fail a column filled in the reference and blank on every shared row."""
+    for name in names:
+        if ("reference", name) in filled and ("new", name) not in filled:
+            report.format(f"{rel}: {what} {name}: blank on every shared {_UNIT[what]}")
+
+
+_UNIT = {"column": "row", "field": "site"}
+
+
+def _check_row_lengths(rel, names, rows, report):
+    for row in rows:
+        if len(row) != len(names):
+            date = row[0][:10] if row else ""
+            report.format(
+                f"{rel}: row on {date} has {len(row)} cells, not {len(names)}"
+            )
+            return
+
+
 def compare_csv(rel, reference, new, report):
     """Compare one CSV: header and column lines exactly, rows by date."""
+    if (b"\r\n" in reference.read_bytes()) != (b"\r\n" in new.read_bytes()):
+        report.format(f"{rel}: line endings differ")
     ref_header, ref_columns, ref_rows = _split_csv(reference)
     new_header, new_columns, new_rows = _split_csv(new)
     _compare_header(rel, ref_header, new_header, report)
@@ -136,15 +174,25 @@ def compare_csv(rel, reference, new, report):
         return
 
     names = next(csv.reader([ref_columns]))
+    _check_row_lengths(rel, names, new_rows, report)
     ref_keyed, new_keyed = _keyed_rows(ref_rows), _keyed_rows(new_rows)
     shared = [key for key in ref_keyed if key in new_keyed]
-    reported_columns = set()
+    if ref_rows and not shared:
+        report.format(f"{rel}: no shared dates")
+    reported, filled = set(), set()
     rows_with_value_changes = sum(
         _compare_row(
-            rel, key[0], names, ref_keyed[key], new_keyed[key], report, reported_columns
+            rel,
+            key[0],
+            names,
+            (ref_keyed[key], new_keyed[key]),
+            report,
+            reported,
+            filled,
         )
         for key in shared
     )
+    _blank_columns(rel, names, filled, "column", report)
     report.note(f"{rel}: shared rows: {len(shared)}")
     if rows_with_value_changes:
         report.note(f"{rel}: values differ on {rows_with_value_changes} shared row(s)")
@@ -186,6 +234,17 @@ def compare_shapefile(rel, reference, new, report):
         new_by_site = {record["site_no"]: list(record) for record in new_records}
         shared = [site for site in ref_by_site if site in new_by_site]
         differing = sum(ref_by_site[s] != new_by_site[s] for s in shared)
+        names = [f.name for f in ref_fields]
+        filled = set()
+        for site in shared:
+            for name, ref_value, new_value in zip(
+                names, ref_by_site[site], new_by_site[site], strict=True
+            ):
+                if ref_value not in ("", None):
+                    filled.add(("reference", name))
+                if new_value not in ("", None):
+                    filled.add(("new", name))
+        _blank_columns(rel, names, filled, "field", report)
         report.note(f"{rel}: shared sites: {len(shared)}")
         if differing:
             report.note(f"{rel}: values differ on {differing} shared site(s)")
@@ -214,11 +273,15 @@ def compare_trees(reference_root, new_root, report):
 
 
 def main(argv=None):
-    """Print the report; return 1 if any format difference was found, else 0."""
+    """Print the report; return 1 on a format difference, 2 on a bad root, else 0."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("reference_root", type=Path)
     parser.add_argument("new_root", type=Path)
     args = parser.parse_args(argv)
+    for root in (args.reference_root, args.new_root):
+        if not root.is_dir() or not _files(root):
+            print(f"not a directory with files: {root}")
+            return 2
 
     report = Report()
     compare_trees(args.reference_root, args.new_root, report)

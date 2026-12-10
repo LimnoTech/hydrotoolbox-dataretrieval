@@ -7,7 +7,9 @@ of ``dist/outputs`` folders, edited.
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
+import types
 from pathlib import Path
 
 import pytest
@@ -205,3 +207,136 @@ def test_shapefile_value_change_reported_not_failed(tmp_path, capsys):
     assert status == 0
     assert "p/periodic.shp: records: 1 -> 1" in report
     assert "p/periodic.shp: values differ on 1 shared site(s)" in report
+
+
+@pytest.mark.parametrize("which", ["reference", "new"])
+def test_a_missing_root_is_an_error_not_a_pass(trees, capsys, which):
+    """A mistyped or empty root must not read as 'no differences'."""
+    reference, new = trees("add_data_discharge")
+    roots = {"reference": reference, "new": new}
+    roots[which] = roots[which].parent / "typo"
+
+    status, report = _compare(roots["reference"], roots["new"], capsys)
+
+    assert status == 2
+    assert f"not a directory with files: {roots[which]}" in report
+
+
+def test_no_shared_dates_fails(trees, capsys):
+    """A date format change in the first column matches no row; that is format."""
+    reference, new = trees("add_data_discharge")
+
+    def edit(lines):
+        return [
+            *lines[:3],
+            *(f"{line[5:7]}/{line[8:10]}/{line[:4]}{line[10:]}" for line in lines[3:]),
+        ]
+
+    _edit_lines(new / DISCHARGE_CSV, edit)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: no shared dates" in report
+
+
+def test_a_column_gone_blank_fails(trees, capsys):
+    """Blank on one side is data for a cell, but a whole column emptied is format."""
+    reference, new = trees("add_data_discharge")
+
+    def edit(lines):
+        return [
+            *lines[:3],
+            *(re.sub(r",(Approved|Provisional),", ",,", line) for line in lines[3:]),
+        ]
+
+    _edit_lines(new / DISCHARGE_CSV, edit)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: column Approval status: blank on every shared" in report
+
+
+def test_a_short_row_fails(trees, capsys):
+    """A row with a cell missing is format, not a value change."""
+    reference, new = trees("add_data_discharge")
+
+    def edit(lines):
+        lines[3] = lines[3].rsplit(",", 1)[0] + "\n"
+        return lines
+
+    _edit_lines(new / DISCHARGE_CSV, edit)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: row on 1903-06-24 has 3 cells, not 4" in report
+
+
+def test_line_ending_change_fails(trees, capsys):
+    """The exe writes CRLF after the column line; LF-only output is format."""
+    reference, new = trees("add_data_discharge")
+    path = new / DISCHARGE_CSV
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert f"{DISCHARGE_CSV}: line endings differ" in report
+
+
+def test_a_sign_change_is_data(trees, capsys):
+    """A value crossing zero keeps its format."""
+    reference, new = trees("add_data_discharge")
+
+    def edit(lines):
+        lines[3] = lines[3].replace(",1740.0,", ",-1740.0,")
+        return lines
+
+    _edit_lines(new / DISCHARGE_CSV, edit)
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 0
+    assert f"{DISCHARGE_CSV}: values differ on 1 shared row(s)" in report
+
+
+def test_a_shapefile_field_gone_blank_fails(tmp_path, capsys):
+    """A field filled in the reference and emptied in the new output is format."""
+    reference, new = tmp_path / "reference", tmp_path / "new"
+    _write_point_shapefile(reference / "p" / "periodic.shp", 10, "1966-04-12")
+    _write_point_shapefile(new / "p" / "periodic.shp", 10, "")
+
+    status, report = _compare(reference, new, capsys)
+
+    assert status == 1
+    assert "p/periodic.shp: field constructi: blank on every shared site" in report
+
+
+def _load_regenerate():
+    path = PROJECT_ROOT / "scripts" / "regenerate_outputs.py"
+    spec = importlib.util.spec_from_file_location("regenerate_outputs", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_regenerate_clears_each_folder_first(tmp_path, monkeypatch, capsys):
+    """A file left by an earlier run must not survive into the comparison."""
+    module = _load_regenerate()
+    stale = tmp_path / "add_data_discharge" / "stale.cpg"
+    stale.parent.mkdir()
+    stale.write_text("UTF-8\n", encoding="utf-8")
+    commands = []
+
+    def run(command, check):
+        commands.append(command)
+        return types.SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+
+    assert module.main([str(tmp_path)]) == 0
+    assert not stale.exists()
+    assert len(commands) == 6
+    assert "EXIT add_data_discharge=0" in capsys.readouterr().out

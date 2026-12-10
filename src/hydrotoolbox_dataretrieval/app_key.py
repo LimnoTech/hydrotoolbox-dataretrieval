@@ -11,8 +11,6 @@ from __future__ import annotations
 import contextlib
 from typing import Literal
 
-import dataretrieval
-
 
 def embedded_app_key() -> str | None:
     """Return the key the build embedded, or ``None`` if there is none."""
@@ -41,4 +39,8 @@ def water_data_configuration(
     """
     if key is None:
         return contextlib.nullcontext()
+    # Imported here, as elsewhere in the package, so --help and --version do
+    # not load dataretrieval.
+    import dataretrieval
+
     return dataretrieval.configure(dataretrieval.Configuration(api_key=key))

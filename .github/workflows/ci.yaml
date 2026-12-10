@@ -222,7 +222,8 @@ jobs:
           # The key state, from the debug stream. A release must carry the key.
           $debug = (& $exe xml-compat --debug --xml "<function" 2>&1 | Out-String)
           $state = [regex]::Match($debug, 'Water Data app key: (embedded|none)').Groups[1].Value
-          if (-not $state) { throw "xml-compat --debug did not report the app key state" }
+          # $debug never holds the key, only its state, so it is safe in the log.
+          if (-not $state) { throw "xml-compat --debug did not report the app key state: $debug" }
           if ($env:GITHUB_REF -like "refs/tags/v*" -and $state -ne "embedded") {
             throw "a release build must embed the Water Data app key; state is '$state'"
           }

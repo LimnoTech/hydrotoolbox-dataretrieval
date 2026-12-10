@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import warnings
 from dataclasses import dataclass, field
 
@@ -48,6 +49,16 @@ class FakeWaterdata:
 
         fake.__name__ = name
         return fake
+
+
+@pytest.fixture(autouse=True)
+def no_embedded_app_key(monkeypatch):
+    """No test sees an _app_key.py left in src/ by a keyed local build.
+
+    A None entry in sys.modules makes its import raise ImportError, so
+    embedded_app_key() returns None; the app-key tests embed a fake key.
+    """
+    monkeypatch.setitem(sys.modules, "hydrotoolbox_dataretrieval._app_key", None)
 
 
 @pytest.fixture
