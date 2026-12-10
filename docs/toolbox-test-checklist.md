@@ -1,0 +1,221 @@
+# Hydrologic Toolbox test checklist: the dataretrieval 1.4 round
+
+For Paul Duda, to test a new `hydrotoolbox_dataretrieval.exe` before it is
+released. This round moves the CLI to dataretrieval 1.5, which reads the
+USGS Water Data API v1 instead of v0, and builds the exe with a Water Data app
+key in it, so Toolbox users need no key of their own.
+
+The files the exe writes should not change. Run on 2026-12-09, this build and
+v0.1.0 wrote byte-identical files for the six README commands. So the main
+thing to confirm is that the Toolbox still reads everything as before.
+
+Every expected response below was captured on 2026-12-09 from this branch,
+with the save folder replaced by the `C:\HTDR-test\...` folder each request
+names. Record counts are what the service returned that day; new data can
+raise them.
+
+## Before you start
+
+1. Unzip the build and open a Command Prompt (`cmd`) in the folder that holds
+   `hydrotoolbox_dataretrieval.exe`.
+
+2. Make the test folder: `mkdir C:\HTDR-test`.
+
+3. Check the version:
+
+   ```cmd
+   hydrotoolbox_dataretrieval.exe --version
+   ```
+
+   It prints the version alone, such as `0.2.0`. For a release it matches the
+   release name without the `v`.
+
+4. Check that the app key is in the build:
+
+   ```cmd
+   hydrotoolbox_dataretrieval.exe xml-compat --debug --xml "<function"
+   ```
+
+   Among the debug lines is `[htdr-cli debug] Water Data app key: embedded`.
+   A build without the key says `none`; report that, since a release must
+   carry it. The key itself is never printed. The last line is the error for
+   this deliberately broken request:
+   `<error>Invalid XML: unclosed token: line 1, column 0</error>`.
+
+## 1. Station discovery
+
+One request per data type, all using the README's example region (Mercator
+bounds in north Georgia) and its Albers output projection. Each writes one
+shapefile set (`.shp`, `.shx`, `.dbf`, `.prj`, `.cpg`).
+
+### `discharge`
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISStations'><arguments><DataType>discharge</DataType><SaveIn>C:\HTDR-test\stations_discharge</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_shape workflow="discharge">C:\HTDR-test\stations_discharge\discharge.shp</add_shape></success>
+```
+
+Shapefile: `discharge.shp`, 258 stations.
+
+### `gw_daily`
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISStations'><arguments><DataType>gw_daily</DataType><SaveIn>C:\HTDR-test\stations_gw_daily</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_shape workflow="gw_daily">C:\HTDR-test\stations_gw_daily\daily.shp</add_shape></success>
+```
+
+Shapefile: `daily.shp`, 48 stations. The file is `daily.shp`, as in v0.1.0,
+although the workflow is `gw_daily`.
+
+### `gw_periodic`
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISStations'><arguments><DataType>gw_periodic</DataType><SaveIn>C:\HTDR-test\stations_gw_periodic</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_shape workflow="gw_periodic">C:\HTDR-test\stations_gw_periodic\periodic.shp</add_shape></success>
+```
+
+Shapefile: `periodic.shp`, 365 stations. Check the `constructi` field (the
+well construction date): `YYYY-MM-DD` where the date is known to the day or
+the year (a year alone is written as 1 January). Where only the month is
+known, it is blank, as v0.1.0 wrote it.
+
+## 2. Add data
+
+One request per workflow, for the stations the project's tests use. Each
+writes one CSV.
+
+### `discharge` (`GetNWISDailyDischarge`)
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISDailyDischarge'><arguments><SaveIn>C:\HTDR-test\add_discharge</SaveIn><stationid>02225500</stationid></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_data type="CSV" subtype="discharge" stationid="02225500">C:\HTDR-test\add_discharge\discharge_02225500.csv</add_data></success>
+```
+
+CSV: `discharge_02225500.csv`, 34,357 rows from `1903-06-24,1740.0,Approved,`
+to 2026-12-08.
+
+### `gw_daily` (`GetNWISDailyGroundwater`)
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISDailyGroundwater'><arguments><SaveIn>C:\HTDR-test\add_gw_daily</SaveIn><stationid>324209082430201</stationid></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_data type="CSV" subtype="gw_daily" stationid="324209082430201">C:\HTDR-test\add_gw_daily\gw_daily_324209082430201.csv</add_data></success>
+```
+
+CSV: `gw_daily_324209082430201.csv`, 15,427 rows from
+`1980-09-25,129.73,Approved,` to 2026-12-09.
+
+### `gw_periodic` (`GetNWISPeriodicGroundwater`)
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISPeriodicGroundwater'><arguments><SaveIn>C:\HTDR-test\add_gw_periodic</SaveIn><stationid>410947071344803</stationid></arguments></function>"
+```
+
+Expected response:
+
+```xml
+<success><add_data type="CSV" subtype="gw_periodic" stationid="410947071344803">C:\HTDR-test\add_gw_periodic\gw_periodic_410947071344803.csv</add_data></success>
+```
+
+CSV: `gw_periodic_410947071344803.csv`, 245 rows. Check three things in it,
+the parts of the periodic file the new API changed and this build restores:
+
+- In the second header line, `construction_date` reads `1989-09-21`.
+- The `time` column reads `1989-10-25T12:00:00+00:00` in the first row
+  (12:00 UTC where the time of day is unknown) and `2014-01-31T20:00:00+00:00`
+  in the last.
+- The body has 21 columns, the same as v0.1.0, from `time` to
+  `field_measurement_id`.
+
+## 3. Two functions in one request
+
+The Toolbox can send several `<function>` blocks at once. This one runs
+station discovery and add-data together:
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISStations'><arguments><DataType>discharge</DataType><SaveIn>C:\HTDR-test\bundle</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function><function name='GetNWISDailyDischarge'><arguments><SaveIn>C:\HTDR-test\bundle</SaveIn><stationid>02225500</stationid></arguments></function>"
+```
+
+Expected response, one line:
+
+```xml
+<success><add_shape workflow="discharge">C:\HTDR-test\bundle\discharge.shp</add_shape><add_data type="CSV" subtype="discharge" stationid="02225500">C:\HTDR-test\bundle\discharge_02225500.csv</add_data></success>
+```
+
+## 4. An invalid request
+
+A request with no `SaveIn`:
+
+```cmd
+hydrotoolbox_dataretrieval.exe xml-compat --xml "<function name='GetNWISDailyDischarge'><arguments><stationid>02225500</stationid></arguments></function>"
+```
+
+Expected response, with exit code 1 (`echo %ERRORLEVEL%` prints `1`):
+
+```xml
+<error>Missing required tag: SaveIn</error>
+```
+
+## 5. In the Toolbox
+
+Repeat sections 1 and 2 from inside the Toolbox, as in your June 2026 test:
+create a project, discover stations for all three data types, and add data for
+a station of each type. Nothing should look different from v0.1.0.
+
+## Expected differences from v0.1.0
+
+From the comparison of 2026-12-09
+([log](../examples/sandbox/dataretrieval_1_4/log.md), "2026-12-09
+regeneration"):
+
+- **In the files the exe writes: none.** All 23 files from the six README
+  commands were byte-identical to v0.1.0's output the same day.
+- **The exe's name**, already agreed: `hydrotoolbox_dataretrieval.exe`, in a
+  `hydrotoolbox_dataretrieval` folder and `hydrotoolbox_dataretrieval.zip`. It
+  was `hydrologic_toolbox_data_retrieval_cli.exe`.
+- **The app key.** Requests carry the key USGS issued for this exe, so they
+  count against the exe's own request limit, which USGS can raise on request,
+  rather than the limit for requests without a key.
+- **Dates are read as UTC.** A request's start and end dates are read as UTC
+  dates. dataretrieval 1.4 read them in the computer's own time zone. No
+  Toolbox request sends a date range, so this reaches only direct `add-data`
+  runs with `--start-date` or `--end-date`.
+
+Against the older sample outputs in `dist/outputs/` (2026-05-27), v0.1.0 and
+this build differ in the same ways: the quoted ID fields in the CSV header
+line (your June 2026 fix for station 04193500), the five newer columns in the
+periodic body, and a latitude the source now rounds (`32.077139`). Those
+sample outputs will be refreshed once you sign off.
+
+## Open questions
+
+- Does the Toolbox read the periodic CSV body by column name or by position?
+  (Asked on issue #22.) If by position, a column the service adds in future
+  would shift the ones after it.
+- Should a construction date known only to the month be written as
+  `YYYY-MM-01` instead of blank? That would fill 26 blank dates in the sample
+  `periodic.shp` without changing its layout.

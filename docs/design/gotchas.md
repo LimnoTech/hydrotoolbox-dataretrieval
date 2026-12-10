@@ -54,6 +54,12 @@ Each carries its provenance: *learned here*, or
   zips the folder's contents); the zip `scripts/measure_bundle.py` writes, which
   a `v*` tag attaches to the draft release, has a `hydrotoolbox_dataretrieval/`
   top folder. *Learned here.*
+- **An unkeyed build logs an `ERROR` and succeeds.** With no
+  `WATERDATA_APP_KEY`, the `write-app-key` task removes `_app_key.py`, and
+  PyInstaller logs `ERROR: Hidden import 'hydrotoolbox_dataretrieval._app_key'
+  not found` but exits 0. The exe then reports `Water Data app key: none`
+  under `xml-compat --debug`, and CI fails a `v*` tag build that says `none`.
+  *Learned here, 2026-12-09.*
 - **On a PR run, the artifact's SHA is GitHub's merge commit**, not the branch
   head, and so is the `+g<sha>` in the exe's version. *Learned here.*
 
@@ -92,5 +98,52 @@ Each carries its provenance: *learned here*, or
 
 ## dataretrieval 1.4
 
-Filled by the 1.4 round's group 3, which also adds this section's row to the
-table in AGENTS.md.
+Measured with `examples/sandbox/dataretrieval_1_4/probe.py` against 1.3, 1.4
+and 1.5, and recorded in that folder's `log.md` (2026-12-02 to 2026-12-09).
+1.4 and later read the Water Data API v1; 1.3 read v0.
+
+- **v1 changes values, so the CLI restores v0.1.0's output.** Three changes
+  reach the files the Toolbox reads, and the code undoes each one. Tests in
+  `tests/test_v1_outputs.py` pin them against v0.1.0's output.
+  - `construction_date` arrives as the raw `YYYYMMDD`, `YYYYMM` or `YYYY`
+    string; 1.3 parsed it to a date. `frame_types.format_construction_date`
+    writes `YYYY-MM-DD`, `YYYY-01-01` or blank (month precision), in the
+    periodic CSV header and the shapefile `constructi` field, as v0.1.0 did.
+    *Learned here, 2026-12-02.*
+  - Field-measurement `time` is a date only, with the clock in `time_of_day`.
+    The periodic CSV rebuilds v0's value: the date plus `time_of_day`, or
+    12:00 UTC when it is null. The rule held on every row probed.
+    *Learned here, 2026-12-02.*
+  - v1 adds `sublocation_identifier` to field measurements. The periodic body
+    writes every column the service sends except an excluded set, and this
+    column is in it. The service adds columns without notice: five more
+    reached the body between 2026-05-27 and 2026-12-09.
+    *Learned here, 2026-12-09.*
+- **v0-shaped time-series metadata is refused.** v1 drops `begin_utc`, and a
+  caller can still ask for v0 with
+  `dataretrieval.configure(waterdata.WaterdataConfiguration(api_version="v0"))`.
+  `waterdata_calls.check_time_series_metadata_shape` raises on `begin_utc`,
+  which `xml-compat` turns into one `<error>` line. *Learned here,
+  2026-12-02.*
+- **Warnings go through `waterdata_calls.call_waterdata`.** 1.3's "Could not
+  infer format" warning is gone in 1.4. Any other warning, such as "could not
+  be parsed as numbers", goes to the `--debug` stream in `xml-compat` and to
+  stderr in the other commands, never to stdout. *Learned here, 2026-12-02.*
+- **1.5 reads a naive date as UTC; 1.4 read it as the machine's local time.**
+  1.4 sent the periodic window as `1880-01-01T05:50:36Z` on a computer in
+  America/Chicago. *Learned here, 2026-12-07.*
+- **The app key is a `configure` block, not an environment variable.**
+  `dataretrieval.configure` sets a ContextVar: it applies to the current
+  thread and the asyncio tasks dataretrieval fans out to, and outranks
+  `API_USGS_PAT` and `~/.dataretrieval/config.toml`. dataretrieval reads the
+  key when it builds each request's headers (`transport/http.py` at
+  `v1.5.0`), so `app.main` opens the block around the whole command.
+  *Learned here, 2026-12-09.*
+- **The fixtures drift.** `tests/fixtures/waterdata_v1/` is what 1.5 returned
+  on 2026-12-09. Re-capturing them (`probe.py --save-fixtures`) picks
+  different sites and values, so the expected lines in
+  `tests/test_v1_outputs.py` must be re-checked against a fresh v0.1.0 run.
+  *Learned here, 2026-12-09.*
+- **The conda build of dataretrieval 1.1.2 reports version `0.0.0`.** That is
+  the version v0.1.0's exe bundles; its `conda-meta` record names 1.1.2.
+  *Learned here, 2026-12-09.*
