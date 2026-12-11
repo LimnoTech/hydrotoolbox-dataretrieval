@@ -36,6 +36,15 @@ link to anything private. Naming a private source of a rule is fine.
   regeneration, after Paul Duda signs off.
 - **No secrets.** No credential appears in the repo, a log, CI output or a file
   the CLI writes, and users are never asked for a token.
+- **The Water Data app key.** The api.waterdata team told us to embed it in the
+  exe so users need no key of their own (asked 2026-11-03, answer recorded
+  2026-12-09). The key is used for nothing else, and USGS can raise its
+  capacity on request. It lives only in the GitHub Actions secret
+  `WATERDATA_APP_KEY`, which the exe build writes into the git-ignored
+  `_app_key.py`; `--debug` reports only `embedded` or `none`. Tests use a fake
+  key. Rotation: none planned (decided 2026-12-09). If USGS revokes the key or
+  it leaks, ask USGS for a new one, set the `WATERDATA_APP_KEY` secret again
+  with the new value and rebuild.
 - **Dependencies.** Runtime dependencies go only in `[project.dependencies]`, in
   PyPI names; tool and notebook packages go in pixi features, in conda names
   ([why](docs/design/decisions/2026-11-16-one-dependency-list.md)). No pyarrow
@@ -56,6 +65,7 @@ link to anything private. Naming a private source of a rule is fine.
 | The exe build or `hydrotoolbox_dataretrieval.spec` | [gotchas.md, The exe and PyInstaller](docs/design/gotchas.md#the-exe-and-pyinstaller) |
 | `.github/workflows/ci.yaml`, or reading a CI result | [gotchas.md, CI](docs/design/gotchas.md#ci) and the header comment of `ci.yaml` |
 | Writing a command for PowerShell | [gotchas.md, PowerShell](docs/design/gotchas.md#powershell) |
+| A dataretrieval call, or the code that writes CSVs and shapefiles | [gotchas.md, dataretrieval 1.4](docs/design/gotchas.md#dataretrieval-14) |
 
 ## Rules for every task
 

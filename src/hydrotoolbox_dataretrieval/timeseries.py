@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import warnings
-
 import pandas as pd
 
 from hydrotoolbox_dataretrieval.exports import (
@@ -11,10 +9,11 @@ from hydrotoolbox_dataretrieval.exports import (
 )
 from hydrotoolbox_dataretrieval.frame_types import (
     categorize_existing_columns,
+    format_construction_date,
 )
-
-_INFER_FORMAT_WARNING_PATTERN = (
-    r"Could not infer format, so each element will be parsed individually.*"
+from hydrotoolbox_dataretrieval.waterdata_calls import (
+    call_waterdata,
+    check_time_series_metadata_shape,
 )
 
 _TIMESERIES_CATEGORICAL_COLUMNS = [
@@ -36,17 +35,6 @@ _TIMESERIES_CATEGORICAL_COLUMNS = [
 def _normalize_monitoring_location_id(station_id):
     """Return the USGS-prefixed monitoring location id expected by waterdata calls."""
     return station_id if station_id.startswith("USGS-") else f"USGS-{station_id}"
-
-
-def _call_waterdata_with_filtered_datetime_warning(function, **kwargs):
-    """Call a waterdata retrieval function while silencing the known date warning."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=_INFER_FORMAT_WARNING_PATTERN,
-            category=UserWarning,
-        )
-        return function(**kwargs)
 
 
 def _row_value(row, column_name):
@@ -284,7 +272,9 @@ def _build_periodic_csv_header_metadata(
     _set_header_value(
         header_metadata,
         "construction_date",
-        _row_value(monitoring_location_row, "construction_date"),
+        format_construction_date(
+            _row_value(monitoring_location_row, "construction_date")
+        ),
     )
     _set_header_value(
         header_metadata,
@@ -329,6 +319,26 @@ def _build_periodic_csv_header_metadata(
     return header_metadata
 
 
+def _rebuild_field_measurement_time(frame):
+    """Return field measurements with ``time`` as v0 gave it.
+
+    v1's ``time`` is the UTC date only, with the clock in ``time_of_day``
+    (null when unknown). v0's ``time`` was that date and clock, or 12:00 UTC
+    when the clock was unknown; the rule held on every row probed: 245 at
+    the periodic station and 12,611 in the bbox
+    (examples/sandbox/dataretrieval_1_4/log.md). Every probed ``time_of_day``
+    was ``+00:00``; another offset would be converted to UTC and could move
+    the date, which no probed row tested.
+    """
+    if "time" not in frame.columns or "time_of_day" not in frame.columns:
+        return frame
+    date = pd.to_datetime(frame["time"]).dt.strftime("%Y-%m-%d")
+    clock = frame["time_of_day"].fillna("12:00:00+00:00")
+    frame = frame.copy()
+    frame["time"] = pd.to_datetime(date + "T" + clock, format="ISO8601", utc=True)
+    return frame
+
+
 # One linear download-and-export sequence; splitting it is a refactor, not a lint fix.
 def get_usgs_timeseries(  # noqa: C901
     station_id,
@@ -360,8 +370,9 @@ def get_usgs_timeseries(  # noqa: C901
                 f"parameter_code={effective_parameter_code} "
                 f"date_range={date_range[0]}/{date_range[1]}"
             )
-        frame, metadata = _call_waterdata_with_filtered_datetime_warning(
+        frame, metadata = call_waterdata(
             waterdata_module.get_daily,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
             time=list(date_range),
@@ -374,12 +385,14 @@ def get_usgs_timeseries(  # noqa: C901
                 f"parameter_code={effective_parameter_code} "
                 f"date_range={date_range[0]}/{date_range[1]}"
             )
-        frame, metadata = _call_waterdata_with_filtered_datetime_warning(
+        frame, metadata = call_waterdata(
             waterdata_module.get_field_measurements,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
             time=list(date_range),
         )
+        frame = _rebuild_field_measurement_time(frame)
     else:
         raise ValueError(f"Unsupported workflow type: {workflow_type}")
 
@@ -398,18 +411,21 @@ def get_usgs_timeseries(  # noqa: C901
     ):
         if debug_logger is not None:
             debug_logger("download: querying time-series metadata")
-        timeseries_metadata_frame, _ = _call_waterdata_with_filtered_datetime_warning(
+        timeseries_metadata_frame, _ = call_waterdata(
             waterdata_module.get_time_series_metadata,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
             parameter_code=effective_parameter_code,
         )
+        check_time_series_metadata_shape(timeseries_metadata_frame)
     if workflow_type in {"discharge", "gw_daily", "gw_periodic"} and hasattr(
         waterdata_module, "get_monitoring_locations"
     ):
         if debug_logger is not None:
             debug_logger("download: querying monitoring-location metadata")
-        monitoring_locations_frame, _ = _call_waterdata_with_filtered_datetime_warning(
+        monitoring_locations_frame, _ = call_waterdata(
             waterdata_module.get_monitoring_locations,
+            debug_logger=debug_logger,
             monitoring_location_id=monitoring_location_id,
         )
     if workflow_type in {"discharge", "gw_daily"}:

@@ -1,0 +1,88 @@
+{
+ "stations_discharge": {
+  "xml": "<function name='GetNWISStations'><arguments><DataType>discharge</DataType><SaveIn><SaveIn root>/stations_discharge</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_shape workflow=\"discharge\"><SaveIn root>/stations_discharge/discharge.shp</add_shape></success>\n",
+  "stderr": []
+ },
+ "stations_gw_daily": {
+  "xml": "<function name='GetNWISStations'><arguments><DataType>gw_daily</DataType><SaveIn><SaveIn root>/stations_gw_daily</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_shape workflow=\"gw_daily\"><SaveIn root>/stations_gw_daily/daily.shp</add_shape></success>\n",
+  "stderr": []
+ },
+ "stations_gw_periodic": {
+  "xml": "<function name='GetNWISStations'><arguments><DataType>gw_periodic</DataType><SaveIn><SaveIn root>/stations_gw_periodic</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_shape workflow=\"gw_periodic\"><SaveIn root>/stations_gw_periodic/periodic.shp</add_shape></success>\n",
+  "stderr": []
+ },
+ "add_discharge": {
+  "xml": "<function name='GetNWISDailyDischarge'><arguments><SaveIn><SaveIn root>/add_discharge</SaveIn><stationid>02225500</stationid></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_data type=\"CSV\" subtype=\"discharge\" stationid=\"02225500\"><SaveIn root>/add_discharge/discharge_02225500.csv</add_data></success>\n",
+  "stderr": []
+ },
+ "add_gw_daily": {
+  "xml": "<function name='GetNWISDailyGroundwater'><arguments><SaveIn><SaveIn root>/add_gw_daily</SaveIn><stationid>324209082430201</stationid></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_data type=\"CSV\" subtype=\"gw_daily\" stationid=\"324209082430201\"><SaveIn root>/add_gw_daily/gw_daily_324209082430201.csv</add_data></success>\n",
+  "stderr": []
+ },
+ "add_gw_periodic": {
+  "xml": "<function name='GetNWISPeriodicGroundwater'><arguments><SaveIn><SaveIn root>/add_gw_periodic</SaveIn><stationid>410947071344803</stationid></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_data type=\"CSV\" subtype=\"gw_periodic\" stationid=\"410947071344803\"><SaveIn root>/add_gw_periodic/gw_periodic_410947071344803.csv</add_data></success>\n",
+  "stderr": []
+ },
+ "bundle": {
+  "xml": "<function name='GetNWISStations'><arguments><DataType>discharge</DataType><SaveIn><SaveIn root>/bundle</SaveIn><DesiredProjection>+proj=aea +ellps=GRS80 +lon_0=-96 +lat_0=23.0 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m</DesiredProjection><region><northbc>4116087.71455496</northbc><southbc>3971380.60224013</southbc><eastbc>-9284994.6510355</eastbc><westbc>-9412819.34952669</westbc><projection>+x_0=0 +y_0=0 +lon_0=0 +lat_1=0 +proj=merc +ellps=WGS84 +no_defs</projection></region></arguments></function><function name='GetNWISDailyDischarge'><arguments><SaveIn><SaveIn root>/bundle</SaveIn><stationid>02225500</stationid></arguments></function>",
+  "exit": 0,
+  "stdout": "<success><add_shape workflow=\"discharge\"><SaveIn root>/bundle/discharge.shp</add_shape><add_data type=\"CSV\" subtype=\"discharge\" stationid=\"02225500\"><SaveIn root>/bundle/discharge_02225500.csv</add_data></success>\n",
+  "stderr": []
+ },
+ "invalid_missing_savein": {
+  "xml": "<function name='GetNWISDailyDischarge'><arguments><stationid>02225500</stationid></arguments></function>",
+  "exit": 1,
+  "stdout": "<error>Missing required tag: SaveIn</error>\n",
+  "stderr": []
+ },
+ "invalid_malformed": {
+  "xml": "<function",
+  "exit": 1,
+  "stdout": "<error>Invalid XML: unclosed token: line 1, column 0</error>\n",
+  "stderr": []
+ },
+ "debug_state": {
+  "exit": 1,
+  "stderr": [
+   "[htdr-cli debug] Water Data app key: none"
+  ]
+ },
+ "written": {
+  "bundle/discharge.shp": 258,
+  "stations_discharge/discharge.shp": 258,
+  "stations_gw_daily/daily.shp": 48,
+  "stations_gw_periodic/periodic.shp": 365,
+  "add_discharge/discharge_02225500.csv": {
+   "rows": 34357,
+   "first": "1903-06-24,1740.0,Approved,",
+   "last": "2026-12-08,93.7,Provisional,"
+  },
+  "add_gw_daily/gw_daily_324209082430201.csv": {
+   "rows": 15427,
+   "first": "1980-09-25,129.73,Approved,",
+   "last": "2026-12-09,157.25,Provisional,"
+  },
+  "add_gw_periodic/gw_periodic_410947071344803.csv": {
+   "rows": 245,
+   "first": "1989-10-25T12:00:00+00:00,11.52,Local Assumed Datum,Approved,['Static'],USGS,72019,b9f3d3c2-d9d8-44fd-b49c-6f98e2f6fbdb,ReferencePrimary,d551dca7-ba61-4902-9042-b8d7c5d510f0,S,\"GW level, steel tape\",ft,2026-10-18T03:12:33.545947+00:00,,,1989,10,25,,3425a9ca-e94e-4ea8-b267-3dafb97e3a95",
+   "last": "2014-01-31T20:00:00+00:00,11.96,Local Assumed Datum,Approved,['Static'],USGS,72019,b9f3d3c2-d9d8-44fd-b49c-6f98e2f6fbdb,ReferencePrimary,cf24c2af-ca6a-4e4d-a567-5fc511ac47d3,S,\"GW level, steel tape\",ft,2026-10-18T03:12:33.545947+00:00,,,2014,1,31,20:00:00+00:00,283bdf71-2cc5-48aa-ac73-5a5fcc78dcc7"
+  },
+  "bundle/discharge_02225500.csv": {
+   "rows": 34357,
+   "first": "1903-06-24,1740.0,Approved,",
+   "last": "2026-12-08,93.7,Provisional,"
+  }
+ }
+}

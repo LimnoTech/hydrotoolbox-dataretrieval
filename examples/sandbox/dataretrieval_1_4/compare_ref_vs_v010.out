@@ -1,0 +1,62 @@
+### add_data_daily/gw_daily_324209082430201.csv
+header lines ref=2 v010=2
+  header[1] ref: # USGS-324209082430201,"Depth to water level, feet below land surface","72019","00003",14b8deb344a04cca9509fe7e92f0127b,6b6101139f024fe1a46ddc647672a693,324209082430201,24V001,32.7026618530113,-82.7170812559612,030701070104,
+  header[1] v010: # "USGS-324209082430201","Depth to water level, feet below land surface","72019","00003",14b8deb344a04cca9509fe7e92f0127b,6b6101139f024fe1a46ddc647672a693,"324209082430201","24V001",32.7026618530113,-82.7170812559612,"030701070104",
+  columns same: Time,Daily values,Approval status,Qualifier
+body rows ref=15202 v010=15426
+  rows only in ref=107 only in v010=331
+  first differing row
+    ref: 2026-01-12,154.74,Provisional,
+    v010: 2026-01-12,154.74,Approved,
+  first row ref: 1980-09-25,129.73,Approved,
+  first row v010: 1980-09-25,129.73,Approved,
+  last row  ref: 2026-04-28,153.35,Provisional,
+  last row  v010: 2026-12-08,157.29,Provisional,
+### add_data_discharge/discharge_02225500.csv
+header lines ref=2 v010=2
+  header[1] ref: # USGS-02225500,"Discharge, cubic feet per second","00060","00003",447f21c4ac494d2a94d69c5079c557c4,5759fde33ad545e8881d4fffdcda371f,02225500,"OHOOPEE RIVER NEAR REIDSVILLE, GA",32.0771388888889,-82.1765,03070107,1110.0
+  header[1] v010: # "USGS-02225500","Discharge, cubic feet per second","00060","00003",447f21c4ac494d2a94d69c5079c557c4,5759fde33ad545e8881d4fffdcda371f,"02225500","OHOOPEE RIVER NEAR REIDSVILLE, GA",32.077139,-82.1765,"03070107",1110.0
+  columns same: Time,Daily values,Approval status,Qualifier
+body rows ref=34133 v010=34357
+  rows only in ref=8 only in v010=232
+  first differing row
+    ref: 2026-02-05,,Provisional,"['EQUIP', 'ESTIMATED']"
+    v010: 2026-02-05,248.0,Provisional,['ESTIMATED']
+  first row ref: 1903-06-24,1740.0,Approved,
+  first row v010: 1903-06-24,1740.0,Approved,
+  last row  ref: 2026-04-28,51.1,Provisional,
+  last row  v010: 2026-12-08,93.7,Provisional,
+### add_data_periodic/gw_periodic_410947071344803.csv
+header lines ref=2 v010=2
+  header[1] ref: # USGS-410947071344803,410947071344803,"RI-NHW  258 NEW SHOREHAM (BLOCK ISLAND)",GW,"(-71.5795003162947, 41.1631590296398)",010900050404,121.79,L,0.01,NGVD29,25,44,009,US,EST,Y,1989-09-21,N9999OTHER,112TILL,19.0,19.5,S
+  header[1] v010: # "USGS-410947071344803","410947071344803","RI-NHW  258 NEW SHOREHAM (BLOCK ISLAND)","GW","(-71.5795003162947, 41.1631590296398)","010900050404",121.79,L,0.01,"NGVD29","25","44","009","US","EST",Y,1989-09-21,"N9999OTHER","112TILL",19.0,19.5,"S"
+  columns ref: time,value,vertical_datum,approval_status,qualifier,measuring_agency,parameter_code,field_measurements_series_id,field_visit_id,observing_procedure_code,observing_procedure,unit_of_measure,last_modified,control_condition,measurement_rated,field_measurement_id
+  columns v010: time,value,vertical_datum,approval_status,qualifier,measuring_agency,parameter_code,field_measurements_series_id,reading_type,field_visit_id,observing_procedure_code,observing_procedure,unit_of_measure,last_modified,control_condition,measurement_rated,year,month,day,time_of_day,field_measurement_id
+body rows ref=245 v010=245
+  rows only in ref=245 only in v010=245
+  first row ref: 1989-10-25T12:00:00+00:00,11.52,Local Assumed Datum,Approved,['Static'],USGS,72019,b29f224f-a516-4f75-9840-49e438dac668,d551dca7-ba61-4902-9042-b8d7c5d510f0,S,"GW level, steel tape",ft,2026-04-19T02:25:42.126852+00:00,,,c77010e1-4b00-43be-9d97-f7473e468c88
+  first row v010: 1989-10-25T12:00:00+00:00,11.52,Local Assumed Datum,Approved,['Static'],USGS,72019,b9f3d3c2-d9d8-44fd-b49c-6f98e2f6fbdb,ReferencePrimary,d551dca7-ba61-4902-9042-b8d7c5d510f0,S,"GW level, steel tape",ft,2026-10-18T03:12:33.545947+00:00,,,1989,10,25,,3425a9ca-e94e-4ea8-b267-3dafb97e3a95
+  last row  ref: 2014-01-31T20:00:00+00:00,11.96,Local Assumed Datum,Approved,['Static'],USGS,72019,b29f224f-a516-4f75-9840-49e438dac668,cf24c2af-ca6a-4e4d-a567-5fc511ac47d3,S,"GW level, steel tape",ft,2026-04-19T02:25:42.126852+00:00,,,6746c44d-4315-46d1-883a-c6bd44a01a21
+  last row  v010: 2014-01-31T20:00:00+00:00,11.96,Local Assumed Datum,Approved,['Static'],USGS,72019,b9f3d3c2-d9d8-44fd-b49c-6f98e2f6fbdb,ReferencePrimary,cf24c2af-ca6a-4e4d-a567-5fc511ac47d3,S,"GW level, steel tape",ft,2026-10-18T03:12:33.545947+00:00,,,2014,1,31,20:00:00+00:00,283bdf71-2cc5-48aa-ac73-5a5fcc78dcc7
+### create_new_project_discharge/discharge.shp
+  fields same (30)
+  records ref=58 v010=58
+  field dec_lat_va: 1 records differ, e.g. [(32.07713889, 32.077139)]
+  geometries differing: 1
+    e.g. ref=[(-82.1765, 32.0771388888889)] v010=[(-82.1765, 32.077139)]
+### create_new_project_multi/daily.shp
+  fields same (30)
+  records ref=4 v010=4
+  record values identical
+  geometries differing: 0
+### create_new_project_multi/discharge.shp
+  fields same (30)
+  records ref=58 v010=58
+  field dec_lat_va: 1 records differ, e.g. [(32.07713889, 32.077139)]
+  geometries differing: 1
+    e.g. ref=[(-82.1765, 32.0771388888889)] v010=[(-82.1765, 32.077139)]
+### create_new_project_periodic_bbox/periodic.shp
+  fields same (30)
+  records ref=168 v010=168
+  record values identical
+  geometries differing: 0

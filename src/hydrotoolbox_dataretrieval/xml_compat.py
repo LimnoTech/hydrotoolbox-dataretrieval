@@ -12,6 +12,7 @@ from hydrotoolbox_dataretrieval.station_discovery import (
     run_create_new_project_section,
 )
 from hydrotoolbox_dataretrieval.timeseries import get_usgs_timeseries
+from hydrotoolbox_dataretrieval.waterdata_calls import WaterDataApiVersionError
 
 _SUPPORTED_DISCOVERY_FUNCTION = "GetNWISStations"
 _SUPPORTED_DISCOVERY_DATATYPES = {"discharge", "gw_daily", "gw_periodic"}
@@ -283,13 +284,17 @@ def handle_xml_request(xml_text: str, debug_logger=None) -> str:
 
     _debug(debug_logger, f"xml-compat: parsed {len(requests)} function blocks")
     success_entries = []
-    for request in requests:
-        _debug(
-            debug_logger,
-            f"xml-compat: parsed function={request['function_name']} "
-            f"kind={request['kind']}",
-        )
-        success_entries.extend(_handle_xml_request_mapping(request, debug_logger))
+    try:
+        for request in requests:
+            _debug(
+                debug_logger,
+                f"xml-compat: parsed function={request['function_name']} "
+                f"kind={request['kind']}",
+            )
+            success_entries.extend(_handle_xml_request_mapping(request, debug_logger))
+    except WaterDataApiVersionError as exc:
+        _debug(debug_logger, f"xml-compat: refused v0 data: {exc}")
+        return _error_xml(str(exc))
     if success_entries:
         return f"<success>{''.join(success_entries)}</success>"
     return _error_xml("No supported XML functions found")
@@ -306,11 +311,15 @@ def _handle_xml_request_mapping(request, debug_logger=None) -> list[str]:
                 f"bbox={request['bbox']} output_dir={request['output_dir']}"
             ),
         )
+        discovery_kwargs = {}
+        if debug_logger is not None:
+            discovery_kwargs["debug_logger"] = debug_logger
         results = run_create_new_project_section(
             request["bbox"],
             request["workflow_types"],
             request["output_dir"],
             output_projection=request["desired_projection"],
+            **discovery_kwargs,
         )
         for workflow, payload in results.items():
             _debug(

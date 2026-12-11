@@ -16,8 +16,25 @@ The previous release is v0.1.0 (tag `v0.1.0`, 2026-09-23).
   `hydrologic_toolbox_data_retrieval_cli.exe`. Paul Duda approved the rename on
   2026-11-16.
 
+No other contract change: on 2026-12-09, the six README commands wrote files
+byte-identical to v0.1.0's, run the same day
+(`examples/sandbox/dataretrieval_1_4/log.md`, "2026-12-09 regeneration").
+
 ### Added
 
+- A Water Data app key in the exe. The CI build writes it from the
+  `WATERDATA_APP_KEY` GitHub Actions secret, and every request the exe makes
+  sends it, so Toolbox users need no key of their own. `xml-compat --debug`
+  reports `Water Data app key: embedded` or `none`, never the key, and a `v*`
+  tag build fails unless it is embedded. A build without the secret, such as a
+  fork's pull request, has no key and behaves as before.
+- `docs/toolbox-test-checklist.md`, the requests and expected responses for
+  testing a new exe in the Toolbox.
+- `scripts/regenerate_outputs.py` and `scripts/compare_outputs.py`: rerun the
+  README commands, and compare two output sets under the Toolbox contract.
+- A refusal of Water Data API v0 data: if dataretrieval is configured for v0,
+  `xml-compat` answers with one `<error>` line, and `add-data` and
+  `create-new-project` print an `error:` line on stderr and exit 1.
 - A top-level `--version` flag. The version now comes from git tags through
   hatch-vcs.
 - pixi environments `default`, `ci` and `build`, with a committed `pixi.lock`,
@@ -82,8 +99,22 @@ The previous release is v0.1.0 (tag `v0.1.0`, 2026-09-23).
 - Offline tests are the default for `pytest`; tests marked `live` are deselected
   unless run with `test-live`.
 - The code base is formatted with ruff and passes the ruff lint baseline.
-- `dataretrieval` is constrained to `>=1.3,<1.4`.
+- `dataretrieval` must be `>=1.5`, which uses the Water Data API v1. 1.5 reads
+  the CLI's start and end dates as UTC; 1.4 read them in the local time zone of
+  the computer running the CLI. API v1 changes three things the CLI writes, and
+  the CLI restores v0.1.0's output for each: well construction dates
+  (`YYYY-MM-DD`, not the raw `YYYYMMDD`), periodic measurement times (the date
+  plus the time of day, or 12:00 UTC when it is unknown), and the periodic
+  body's columns (v1's new `sublocation_identifier` is left out).
+- With `--debug` or `--debug-log`, `xml-compat` writes a dataretrieval warning
+  to the debug stream as one line, instead of Python's warning display on
+  stderr. Otherwise, and in the other commands, warnings show on stderr as
+  before.
 - The README's build instructions use pixi.
+- The exe is built on Python 3.12, the version the pixi environments pin; the
+  v0.1.0 exe was built on Python 3.14. 3.12 matches the other LimnoTech
+  repositories, so developers keep one set of compiled packages. The CLI's
+  outputs do not depend on the Python version.
 - PROJ's network access is off in every pixi environment (`PROJ_NETWORK=OFF`),
   overriding the conda-forge proj activation script that turns it on. `pixi run`
   now transforms coordinates without fetching datum grids, as the frozen exe

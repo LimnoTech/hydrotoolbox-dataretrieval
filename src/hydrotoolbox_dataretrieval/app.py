@@ -5,6 +5,8 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 
+from hydrotoolbox_dataretrieval import app_key
+
 
 def run_cli(argv: Sequence[str]) -> int:
     """Run the command-line interface."""
@@ -16,11 +18,14 @@ def run_cli(argv: Sequence[str]) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Route the packaged app through the CLI and show help on empty args."""
     args = list(sys.argv[1:] if argv is None else argv)
-    if args:
-        result = run_cli(args)
-    else:
-        try:
-            result = run_cli(["--help"])
-        except SystemExit as exc:
-            result = exc.code
+    # Every dataretrieval call happens inside this block, so all of them send
+    # the embedded key, if the build has one.
+    with app_key.water_data_configuration(app_key.embedded_app_key()):
+        if args:
+            result = run_cli(args)
+        else:
+            try:
+                result = run_cli(["--help"])
+            except SystemExit as exc:
+                result = exc.code
     return 0 if result is None else int(result)

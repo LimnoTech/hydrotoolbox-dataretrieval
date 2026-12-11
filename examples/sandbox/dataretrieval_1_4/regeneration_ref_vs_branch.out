@@ -1,0 +1,31 @@
+FORMAT add_data_daily/gw_daily_324209082430201.csv: header line 2 differs
+         reference: # USGS-324209082430201,"Depth to water level, feet below land surface","72019","00003",14b8deb344a04cca9509fe7e92f0127b,6b6101139f024fe1a46ddc647672a693,324209082430201,24V001,32.7026618530113,-82.7170812559612,030701070104,
+         new:       # "USGS-324209082430201","Depth to water level, feet below land surface","72019","00003",14b8deb344a04cca9509fe7e92f0127b,6b6101139f024fe1a46ddc647672a693,"324209082430201","24V001",32.7026618530113,-82.7170812559612,"030701070104",
+       add_data_daily/gw_daily_324209082430201.csv: records: 15202 -> 15427
+       add_data_daily/gw_daily_324209082430201.csv: shared dates: 15202
+       add_data_daily/gw_daily_324209082430201.csv: values differ on 107 shared row(s)
+FORMAT add_data_discharge/discharge_02225500.csv: header line 2 differs
+         reference: # USGS-02225500,"Discharge, cubic feet per second","00060","00003",447f21c4ac494d2a94d69c5079c557c4,5759fde33ad545e8881d4fffdcda371f,02225500,"OHOOPEE RIVER NEAR REIDSVILLE, GA",32.0771388888889,-82.1765,03070107,1110.0
+         new:       # "USGS-02225500","Discharge, cubic feet per second","00060","00003",447f21c4ac494d2a94d69c5079c557c4,5759fde33ad545e8881d4fffdcda371f,"02225500","OHOOPEE RIVER NEAR REIDSVILLE, GA",32.077139,-82.1765,"03070107",1110.0
+       add_data_discharge/discharge_02225500.csv: records: 34133 -> 34357
+       add_data_discharge/discharge_02225500.csv: shared dates: 34133
+       add_data_discharge/discharge_02225500.csv: values differ on 8 shared row(s)
+FORMAT add_data_periodic/gw_periodic_410947071344803.csv: header line 2 differs
+         reference: # USGS-410947071344803,410947071344803,"RI-NHW  258 NEW SHOREHAM (BLOCK ISLAND)",GW,"(-71.5795003162947, 41.1631590296398)",010900050404,121.79,L,0.01,NGVD29,25,44,009,US,EST,Y,1989-09-21,N9999OTHER,112TILL,19.0,19.5,S
+         new:       # "USGS-410947071344803","410947071344803","RI-NHW  258 NEW SHOREHAM (BLOCK ISLAND)","GW","(-71.5795003162947, 41.1631590296398)","010900050404",121.79,L,0.01,"NGVD29","25","44","009","US","EST",Y,1989-09-21,"N9999OTHER","112TILL",19.0,19.5,"S"
+       add_data_periodic/gw_periodic_410947071344803.csv: records: 245 -> 245
+FORMAT add_data_periodic/gw_periodic_410947071344803.csv: column names differ
+         reference: time,value,vertical_datum,approval_status,qualifier,measuring_agency,parameter_code,field_measurements_series_id,field_visit_id,observing_procedure_code,observing_procedure,unit_of_measure,last_modified,control_condition,measurement_rated,field_measurement_id
+         new:       time,value,vertical_datum,approval_status,qualifier,measuring_agency,parameter_code,field_measurements_series_id,reading_type,field_visit_id,observing_procedure_code,observing_procedure,unit_of_measure,last_modified,control_condition,measurement_rated,year,month,day,time_of_day,field_measurement_id
+       create_new_project_discharge/discharge.shp: records: 58 -> 58
+       create_new_project_discharge/discharge.shp: shared sites: 58
+       create_new_project_discharge/discharge.shp: values differ on 1 shared site(s)
+       create_new_project_multi/daily.shp: records: 4 -> 4
+       create_new_project_multi/daily.shp: shared sites: 4
+       create_new_project_multi/discharge.shp: records: 58 -> 58
+       create_new_project_multi/discharge.shp: shared sites: 58
+       create_new_project_multi/discharge.shp: values differ on 1 shared site(s)
+       create_new_project_periodic_bbox/periodic.shp: records: 168 -> 168
+       create_new_project_periodic_bbox/periodic.shp: shared sites: 168
+format differences: 4
+EXIT=1
