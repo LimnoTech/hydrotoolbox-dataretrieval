@@ -222,11 +222,20 @@ station 04193500), the five newer columns in the
 periodic body, and a latitude the source now rounds (`32.077139`). Those
 sample outputs will be refreshed once you sign off.
 
+## Answered on issue #22
+
+- **The Toolbox finds its critical fields by name:** `time`, `value`,
+  `parameter_code` and `unit_of_measure` (Paul Duda, 2026-12-10). It stores
+  any other columns with the data. So a column the service adds later cannot
+  shift the ones the Toolbox reads, and this build still writes v0.1.0's 21
+  periodic columns.
+
 ## Open questions
 
-- Does the Toolbox read the periodic CSV body by column name or by position?
-  (Asked on issue #22.) If by position, a column the service adds in future
-  would shift the ones after it.
+- How does the Toolbox read the discharge and daily CSVs, whose columns are
+  `Time`, `Daily values`, `Approval status` and `Qualifier`? Paul's answer on
+  issue #22 (2026-12-10) names the periodic fields. These columns are the
+  same as in v0.1.0, so nothing changes either way.
 - Should a construction date known only to the month be written as
   `YYYY-MM-01` instead of blank? That would fill 26 blank dates in the sample
   `periodic.shp` without changing its layout.

@@ -272,7 +272,7 @@ What this changes from the 2026-12-02 section:
   first. The question for Paul: does the Toolbox read the periodic body by
   column name or by position? If by name, passthrough is harmless. If by
   position, a fixed list is needed, and the service can add columns at any
-  time.
+  time. *Answered 2026-12-10, below: by name.*
 - Field-measurement `time` and `construction_date` are new with v1. Nothing
   in the specs, issues or email covers their format, so the 2026-12-02
   decisions stand.
@@ -592,3 +592,22 @@ today and keeps the CRLFs when the outputs are refreshed. Until then,
 for each of the three CSVs: seven format differences where the
 regeneration above reported four. The comparison with v0.1.0 today is
 unchanged (0).
+
+## 2026-12-10: Paul Duda on how the Toolbox reads the periodic CSV
+
+Paul answered on issue #22 (comment 7590675271, 2026-12-10 15:14 UTC): the
+Toolbox identifies its critical fields by name, `time`, `value`,
+`parameter_code` and `unit_of_measure`, and stores any other columns with the
+data. So passing new columns through would be harmless, and a fixed column
+list is not needed.
+
+Ruling C63, which leaves out the all-null `sublocation_identifier` to keep
+v0.1.0's 21 columns, stays: it keeps this branch's files byte-identical to
+v0.1.0's, which is simpler to check and to explain, and the column was empty
+in all 245 rows. If the service starts filling it, letting it through is a
+one-line change in `exports.py`.
+
+His answer names only periodic fields. The discharge and daily CSVs use
+`Time`, `Daily values`, `Approval status` and `Qualifier`, unchanged since
+v0.1.0 and byte-identical on this branch, so how the Toolbox reads them is
+left as an open question in the checklist, not a risk to this round.
